@@ -15,9 +15,9 @@
     heroTitleAccent: "Creating Solutions.",
     heroSub: "Cirkle Development is a Roblox Technology Company committed to delivering top-tier products that seamlessly combine quality and simplicity.",
 
-    /* Payhip */
-    payhipShopUrl: "https://shop.cirkledevelopment.co.uk",
-    payhipApiKey: "fb9596392d49c0f273a5b284e457fe96ec74a921",
+    /* Legacy store fields (unused) */
+    payhipShopUrl: "",
+    payhipApiKey: "",
     payhipFeedUrl: "",
     syncIntervalMinutes: 15,
 

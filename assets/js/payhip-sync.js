@@ -1,47 +1,27 @@
 /* ============================================================
-   PAYHIP SYNC — Fetch, cache, and render products from Payhip
-   Uses Payhip API v1 with API key authentication
+   PRODUCT SYNC — Fetch, cache, and render products from Worker API
    ============================================================ */
 (function () {
   "use strict";
 
   var CACHE_KEY = "cirkle_products_v2";
-  var CORS_PROXIES = [
-    "https://corsproxy.io/?",
-    "https://api.allorigins.win/raw?url="
-  ];
-  var PAYHIP_API = "https://payhip.com/api/v1";
+  var API_URL = "https://cirkle-products-api.marcusray.workers.dev";
 
-  /* --- Normalize product shape from Payhip API --- */
+  /* --- Normalize product shape from Worker API --- */
   function normalize(p) {
-    var price = "";
-    if (p.price !== undefined && p.price !== null) {
-      var cur = (p.currency || "GBP").toUpperCase();
-      var sym = cur === "GBP" ? "\u00a3" : cur === "USD" ? "$" : cur === "EUR" ? "\u20ac" : cur + " ";
-      var amt = parseFloat(p.price);
-      price = amt === 0 ? "Free" : sym + amt.toFixed(2);
-    } else if (p.formatted_price) {
-      price = p.formatted_price;
-    }
-
-    var checkoutUrl = "";
-    if (p.checkout_url) checkoutUrl = p.checkout_url;
-    else if (p.payhip_url) checkoutUrl = p.payhip_url;
-    else if (p.slug) checkoutUrl = "https://payhip.com/b/" + p.slug;
-    else if (p.product_link) checkoutUrl = p.product_link;
-    else if (p.checkoutUrl) checkoutUrl = p.checkoutUrl;
-    else if (p.url) checkoutUrl = p.url;
+    var amount = parseFloat(p.price);
+    var price = Number.isFinite(amount) ? "€" + amount.toFixed(2) : (p.formatted_price || "See price");
 
     return {
       id:          String(p.id || p.product_id || p.slug || p.title || p.name || Math.random()).trim(),
-      title:       String(p.name || p.title || "Untitled").trim(),
+      title:       String(p.title || p.name || "Untitled").trim(),
       description: String(p.description || p.short_description || p.body || "").replace(/<[^>]*>/g, "").trim(),
       price:       price,
-      image:       String(p.cover_image || p.image || p.image_url || p.thumbnail || "").trim(),
-      checkoutUrl: checkoutUrl,
+      image:       String(p.coverImage || p.cover_image || p.image || p.image_url || p.thumbnail || "").trim(),
+      checkoutUrl: "",
       sales:       p.sales_count || p.sales || 0,
-      currency:    p.currency || "GBP",
-      rawPrice:    parseFloat(p.price) || 0,
+      currency:    p.currency || "EUR",
+      rawPrice:    Number.isFinite(amount) ? amount : 0,
       createdAt:   p.created_at || p.date || null
     };
   }
@@ -61,130 +41,26 @@
     return payload;
   }
 
-  /* --- Manual / fallback products --- */
-  function getManual() {
-    try {
-      var m = JSON.parse(localStorage.getItem("cirkle_manual_products_v2"));
-      if (Array.isArray(m)) return m.map(normalize).filter(function (p) { return p.id; });
-    } catch (e) {}
-    return [];
-  }
-
-  /* --- Fetch from Payhip API with CORS proxy fallback --- */
-  async function fetchPayhipAPI(apiKey) {
-    var url = PAYHIP_API + "/product/list";
-    var headers = { "payhip-api-key": apiKey };
-
-    console.log("🔄 Attempting Payhip API sync with key:", apiKey.substring(0, 8) + "...");
-
-    /* Try direct first */
-    try {
-      var res = await fetch(url, { headers: headers, cache: "no-store" });
-      if (res.ok) {
-        var json = await res.json();
-        var prods = Array.isArray(json) ? json : (json.data || json.products || json.items || []);
-        console.log("✅ Payhip API success:", prods.length, "products");
-        return prods.map(normalize);
-      } else {
-        console.warn("❌ Payhip API returned status", res.status, "— likely Cloudflare protection or invalid key");
-      }
-    } catch (e) {
-      console.warn("❌ Direct Payhip API call failed (CORS/Cloudflare):", e.message);
-    }
-
-    /* Try via CORS proxies */
-    for (var i = 0; i < CORS_PROXIES.length; i++) {
-      try {
-        console.log("🔄 Trying CORS proxy:", CORS_PROXIES[i]);
-        var proxyUrl = CORS_PROXIES[i] + encodeURIComponent(url);
-        var pRes = await fetch(proxyUrl, {
-          headers: { "payhip-api-key": apiKey },
-          cache: "no-store"
-        });
-        if (pRes.ok) {
-          var pJson = await pRes.json();
-          var pProds = Array.isArray(pJson) ? pJson : (pJson.data || pJson.products || pJson.items || []);
-          console.log("✅ Proxy success:", pProds.length, "products");
-          return pProds.map(normalize);
-        } else {
-          console.warn("❌ Proxy returned status", pRes.status);
-        }
-      } catch (e2) {
-        console.warn("❌ Proxy " + CORS_PROXIES[i] + " failed:", e2.message);
-      }
-    }
-
-    console.warn("⚠️ Payhip API unreachable. Use manual JSON products instead.");
-    return null;
-  }
-
-  /* --- Fetch from generic feed URL --- */
-  async function fetchFeed(url) {
-    var res = await fetch(url, { cache: "no-store" });
-    if (!res.ok) throw new Error("Feed " + res.status);
-    var json = await res.json();
-    var rows = Array.isArray(json) ? json : (json.products || json.data || []);
-    return rows.map(normalize).filter(function (p) { return p.id; });
-  }
-
-  /* --- Main sync --- */
+  /* --- Main sync from Worker API --- */
   async function sync(force) {
-    var cfg   = window.CirkleConfig.load();
     var cache = getCache();
-    var mins  = Math.max(1, cfg.syncIntervalMinutes || 15);
+    var mins  = 2;
     var age   = cache.lastSyncedAt ? (Date.now() - new Date(cache.lastSyncedAt).getTime()) / 60000 : Infinity;
 
     if (!force && cache.products.length > 0 && age < mins) return cache;
 
-    /* Try proxy server first (Node.js backend) */
-    if (cfg.payhipApiKey) {
-      try {
-        console.log("🔄 Trying proxy server...");
-        var proxyUrl = "http://localhost:3001/sync?key=" + encodeURIComponent(cfg.payhipApiKey);
-        var pRes = await fetch(proxyUrl, { cache: "no-store" });
-        if (pRes.ok) {
-          var pJson = await pRes.json();
-          var fetched = Array.isArray(pJson) ? pJson : (pJson.data || pJson.products || pJson.items || []);
-          if (fetched && fetched.length) {
-            console.log("✅ Proxy server success:", fetched.length, "products");
-            return setCache(fetched.map(normalize));
-          }
-        } else {
-          console.warn("⚠️ Proxy server returned", pRes.status);
-        }
-      } catch (e) {
-        console.warn("⚠️ Proxy server unreachable. Make sure to run: node payhip-proxy.js");
-      }
+    try {
+      var res = await fetch(API_URL + "/products", { cache: "no-store" });
+      if (!res.ok) throw new Error("Products API returned " + res.status);
+      var json = await res.json();
+      var rows = Array.isArray(json) ? json : (json.products || json.data || []);
+      var normalized = rows.map(normalize).filter(function (p) { return p.id; });
+      return setCache(normalized);
+    } catch (e) {
+      console.warn("Products sync failed, using cache:", e.message);
+      if (cache.products.length) return cache;
+      return { products: [], lastSyncedAt: null };
     }
-
-    /* Fall back to Payhip API via CORS proxies (unlikely to work due to Cloudflare) */
-    if (cfg.payhipApiKey) {
-      try {
-        console.log("🔄 Trying Payhip API directly...");
-        var fetched = await fetchPayhipAPI(cfg.payhipApiKey);
-        if (fetched && fetched.length) return setCache(fetched);
-      } catch (e) { console.warn("❌ Payhip API sync failed:", e); }
-    }
-
-    /* Try feed URL */
-    if (cfg.payhipFeedUrl) {
-      try {
-        console.log("🔄 Trying feed URL...");
-        var feedProducts = await fetchFeed(cfg.payhipFeedUrl);
-        if (feedProducts.length) return setCache(feedProducts);
-      } catch (e) { console.warn("❌ Feed sync failed:", e); }
-    }
-
-    /* Fall back to manual */
-    console.log("🔄 Trying manual products...");
-    var manual = getManual();
-    if (manual.length) {
-      console.log("✅ Using manual products:", manual.length, "items");
-      return setCache(manual);
-    }
-
-    console.warn("⚠️ No products found from any source.");
-    return cache;
   }
 
   /* --- Render product cards into a grid element --- */
@@ -195,7 +71,7 @@
     var list = limit ? products.slice(0, limit) : products;
 
     if (!list.length) {
-      el.innerHTML = '<div class="content-card" style="text-align:center"><h3>No products yet</h3><p>Products will appear here once synced from Payhip or added via the admin portal.</p></div>';
+      el.innerHTML = '<div class="content-card" style="text-align:center"><h3>No products yet</h3><p>Products will appear here once added in the admin portal.</p></div>';
       return;
     }
 
@@ -271,8 +147,7 @@
     sync: sync,
     getCache: getCache,
     setCache: setCache,
-    renderGrid: renderGrid,
-    fetchPayhipAPI: fetchPayhipAPI
+    renderGrid: renderGrid
   };
 
   /* --- Auto-init on pages that have a product grid --- */
@@ -283,7 +158,7 @@
       if (meta) {
         meta.textContent = cache.lastSyncedAt
           ? cache.products.length + " products \u00b7 Last synced " + new Date(cache.lastSyncedAt).toLocaleString()
-          : "No sync data yet \u2014 configure in admin and sync.";
+          : "No products available yet.";
       }
     });
   }
