@@ -7,26 +7,24 @@
   var CACHE_KEY = "cirkle_products_v2";
   var API_URL = "https://cirkle-products-api.marcusray.workers.dev";
 
-  /* --- Normalize product shape from Worker API --- */
   function normalize(p) {
     var amount = parseFloat(p.price);
     var price = Number.isFinite(amount) ? "€" + amount.toFixed(2) : (p.formatted_price || "See price");
 
     return {
-      id:          String(p.id || p.product_id || p.slug || p.title || p.name || Math.random()).trim(),
-      title:       String(p.title || p.name || "Untitled").trim(),
+      id: String(p.id || p.product_id || p.slug || p.title || p.name || Math.random()).trim(),
+      title: String(p.title || p.name || "Untitled").trim(),
       description: String(p.description || p.short_description || p.body || "").replace(/<[^>]*>/g, "").trim(),
-      price:       price,
-      image:       String(p.coverImage || p.cover_image || p.image || p.image_url || p.thumbnail || "").trim(),
+      price: price,
+      image: String(p.coverImage || p.cover_image || p.image || p.image_url || p.thumbnail || "").trim(),
       checkoutUrl: "",
-      sales:       p.sales_count || p.sales || 0,
-      currency:    p.currency || "EUR",
-      rawPrice:    Number.isFinite(amount) ? amount : 0,
-      createdAt:   p.created_at || p.date || null
+      sales: p.sales_count || p.sales || 0,
+      currency: p.currency || "EUR",
+      rawPrice: Number.isFinite(amount) ? amount : 0,
+      createdAt: p.created_at || p.date || null
     };
   }
 
-  /* --- Cache helpers --- */
   function getCache() {
     try {
       var c = JSON.parse(localStorage.getItem(CACHE_KEY));
@@ -41,11 +39,10 @@
     return payload;
   }
 
-  /* --- Main sync from Worker API --- */
   async function sync(force) {
     var cache = getCache();
-    var mins  = 2;
-    var age   = cache.lastSyncedAt ? (Date.now() - new Date(cache.lastSyncedAt).getTime()) / 60000 : Infinity;
+    var mins = 2;
+    var age = cache.lastSyncedAt ? (Date.now() - new Date(cache.lastSyncedAt).getTime()) / 60000 : Infinity;
 
     if (!force && cache.products.length > 0 && age < mins) return cache;
 
@@ -63,7 +60,6 @@
     }
   }
 
-  /* --- Render product cards into a grid element --- */
   function renderGrid(containerId, products, limit) {
     var el = document.getElementById(containerId);
     if (!el) return;
@@ -142,7 +138,6 @@
     });
   }
 
-  /* --- Public API --- */
   window.CirkleProducts = {
     sync: sync,
     getCache: getCache,
@@ -150,24 +145,21 @@
     renderGrid: renderGrid
   };
 
-  /* --- Auto-init on pages that have a product grid --- */
   if (document.getElementById("productsGrid")) {
     sync(false).then(function (cache) {
       renderGrid("productsGrid", cache.products);
       var meta = document.getElementById("syncMeta");
       if (meta) {
         meta.textContent = cache.lastSyncedAt
-          ? cache.products.length + " products \u00b7 Last synced " + new Date(cache.lastSyncedAt).toLocaleString()
+          ? cache.products.length + " products · Last synced " + new Date(cache.lastSyncedAt).toLocaleString()
           : "No products available yet.";
       }
     });
   }
 
-  /* Home page: featured products (first 3) */
   if (document.getElementById("featuredGrid")) {
     sync(false).then(function (cache) {
       renderGrid("featuredGrid", cache.products, 3);
     });
   }
-
 })();

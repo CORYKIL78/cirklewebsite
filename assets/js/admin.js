@@ -74,7 +74,7 @@
      ======================================== */
   function fillSettings() {
     var cfg = window.CirkleConfig.load();
-    var fields = ["brandName","heroTitle","heroTitleAccent","heroSub","payhipApiKey","payhipShopUrl","syncIntervalMinutes","adminPassword"];
+    var fields = ["brandName","heroTitle","heroTitleAccent","heroSub","storeApiKey","storeUrl","syncIntervalMinutes","adminPassword"];
     fields.forEach(function (f) {
       var el = $("cfg_" + f);
       if (el) el.value = cfg[f] || "";
@@ -83,7 +83,7 @@
 
   function saveSettings() {
     var cfg = window.CirkleConfig.load();
-    var fields = ["brandName","heroTitle","heroTitleAccent","heroSub","payhipApiKey","payhipShopUrl","syncIntervalMinutes","adminPassword"];
+    var fields = ["brandName","heroTitle","heroTitleAccent","heroSub","storeApiKey","storeUrl","syncIntervalMinutes","adminPassword"];
     fields.forEach(function (f) {
       var el = $("cfg_" + f);
       if (el) cfg[f] = f === "syncIntervalMinutes" ? (Number(el.value) || 15) : el.value;
@@ -112,11 +112,11 @@
     var statusEl = $("syncStatus");
     if (statusEl) statusEl.textContent = "Syncing...";
 
-    log("Starting Payhip product sync...", "");
+    log("Starting product sync...", "");
     var cfg = window.CirkleConfig.load();
 
-    if (cfg.payhipApiKey) {
-      log("API Key found: " + cfg.payhipApiKey.substring(0, 8) + "...", "");
+    if (cfg.storeApiKey) {
+      log("API Key found: " + cfg.storeApiKey.substring(0, 8) + "...", "");
     } else {
       log("No API key configured!", "err");
     }
@@ -450,8 +450,8 @@
 
     var apiEl = $("ov-apikey");
     var cfg = window.CirkleConfig.load();
-    if (apiEl && cfg.payhipApiKey) {
-      apiEl.textContent = cfg.payhipApiKey.substring(0, 12) + "\u2026";
+    if (apiEl && cfg.storeApiKey) {
+      apiEl.textContent = cfg.storeApiKey.substring(0, 12) + "\u2026";
     }
 
     /* Load manual products into textarea */

@@ -52,6 +52,8 @@
     .pill{display:inline-block;padding:7px 11px;border-radius:999px;font-size:.76rem;background:rgba(0,130,255,.18);border:1px solid rgba(0,130,255,.35);color:#a9d4ff}
 
     .hidden{display:none}
+    .top-actions{display:flex;justify-content:flex-end;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+    .top-actions a{text-decoration:none}
     @media (max-width:800px){
       .grid{grid-template-columns:1fr}
       .purchase-item{flex-direction:column;align-items:flex-start}
@@ -62,6 +64,10 @@
   <div class="bg"><div class="orb"></div><div class="orb"></div><div class="orb"></div></div>
 
   <main class="wrap">
+    <div class="top-actions">
+      <a class="btn btn-secondary" href="/">Back to Home</a>
+      <a class="btn btn-secondary" href="/checkout">Shopping Cart</a>
+    </div>
     <section class="hero">
       <h1>My Account</h1>
       <p>Securely access your purchases, downloads, and account history.</p>

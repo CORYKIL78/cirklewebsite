@@ -5,7 +5,7 @@ Complete custom website build with:
 - Full multi-page navigation (Home, Resources, Products, Corporate pages)
 - Footer structure matching your screenshot
 - Admin portal at `admin/index.html`
-- Payhip product syncing + Payhip checkout redirection
+- Worker-backed product syncing + Stripe checkout redirection
 
 ## Pages
 - `index.html`
@@ -30,15 +30,15 @@ Default password: `cirkle-admin`
 
 In admin you can:
 - Change hero branding/text/buttons
-- Set Payhip shop URL
-- Set Payhip products feed URL (JSON)
+- Set storefront link settings
+- Configure product source settings
 - Configure sync interval
 - Trigger sync now
 - Save manual fallback products
 - Open your backup portal link
 
-## Payhip Sync Notes
-This static site syncs products from a JSON feed URL that you provide in admin.
+## Product Sync Notes
+This static site syncs products from the Worker API.
 
 Expected product fields (any equivalent names work):
 - `id`
@@ -48,12 +48,12 @@ Expected product fields (any equivalent names work):
 - `image` / `image_url`
 - `checkoutUrl` / `checkout_url` / `url`
 
-When users click Purchase, they are redirected to that product’s Payhip checkout URL.
+When users click Purchase, products are added to basket and checkout is initiated through the Worker Stripe flow.
 
 ## Important Limitation
-If Payhip blocks cross-origin feed requests from browsers (CORS/Cloudflare), direct auto-sync may fail.
+If the product API is unavailable, direct auto-sync may fail.
 
 Fallback included:
 - Use Manual Product Fallback in admin to paste product JSON.
 
-If you want guaranteed auto-sync regardless of CORS, add a tiny backend proxy endpoint that fetches Payhip server-side and returns JSON to this site.
+For guaranteed sync reliability, keep product management in the Worker-backed admin flow.

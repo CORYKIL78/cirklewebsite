@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin Portal — Cirkle Development</title>
-  <link rel="shortcut icon" href="https://payhip.com/cdn-cgi/image/format=auto/https://pe56d.s3.amazonaws.com/o_1iem9s6suksg13at1dfu1ja21e0c1i.png" type="image/png"/>
+  <link rel="shortcut icon" href="https://pe56d.s3.amazonaws.com/o_1iem9s6suksg13at1dfu1ja21e0c1i.png" type="image/png"/>
   <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../assets/css/style.css" />
@@ -121,12 +121,12 @@
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <button class="btn btn-primary btn-sm" onclick="CirkleAdmin.switchTab('products');CirkleAdmin.syncNow()">🔄 Sync Products</button>
               <button class="btn btn-outline btn-sm" onclick="CirkleAdmin.switchTab('blogs');CirkleAdmin.showBlogForm()">✏️ New Blog Post</button>
-              <a href="https://payhip.com/dashboard" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">📦 Payhip Dashboard ↗</a>
+              <a href="../admin-products.html" class="btn btn-ghost btn-sm">📦 Open New Admin ↗</a>
             </div>
           </div>
 
           <div class="content-card">
-            <h3 style="font-size:1rem;margin-bottom:12px"><span class="status-dot green"></span>Payhip Connection</h3>
+            <h3 style="font-size:1rem;margin-bottom:12px"><span class="status-dot green"></span>Store Connection</h3>
             <p style="font-size:.85rem;color:#6b8aaa">API Key: <code style="color:#4ade80;font-size:.8rem" id="ov-apikey">••••••••</code></p>
             <p style="font-size:.85rem;color:#6b8aaa;margin-top:4px">Shop: <a href="https://shop.cirkledevelopment.co.uk" target="_blank" style="color:#00b4ff">shop.cirkledevelopment.co.uk</a></p>
           </div>
@@ -135,8 +135,8 @@
         <!-- ===== PRODUCTS TAB ===== -->
         <div class="tab-panel" id="tab-products">
           <div class="content-card" style="margin-bottom:16px">
-            <h3 style="font-size:1rem;margin-bottom:8px">Payhip Product Sync</h3>
-            <p style="font-size:.85rem;color:#6b8aaa;margin-bottom:16px">Products are automatically fetched from Payhip using your API key. When you create a product on Payhip, click sync to pull it in.</p>
+            <h3 style="font-size:1rem;margin-bottom:8px">Product Sync</h3>
+            <p style="font-size:.85rem;color:#6b8aaa;margin-bottom:16px">Products are automatically fetched from the Worker API. Click sync to refresh the latest catalog.</p>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               <button class="btn btn-primary btn-sm" id="syncBtn" onclick="CirkleAdmin.syncNow()">🔄 Sync Now</button>
               <button class="btn btn-outline btn-sm" onclick="CirkleAdmin.autoSync()">⏰ Enable Auto-Sync</button>
@@ -166,8 +166,8 @@
 
           <div class="content-card">
             <h3 style="font-size:1rem;margin-bottom:8px">Manual Products (JSON Fallback)</h3>
-            <p style="font-size:.82rem;color:#5a7a9a;margin-bottom:12px">If the Payhip API can't be reached (CORS), paste product data as a JSON array here. Fields: <code style="color:#00b4ff">title</code>, <code style="color:#00b4ff">price</code>, <code style="color:#00b4ff">description</code>, <code style="color:#00b4ff">image</code>, <code style="color:#00b4ff">checkoutUrl</code></p>
-            <textarea id="manualProducts" rows="8" style="width:100%;padding:12px 16px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08);border-radius:10px;color:#c8d8ec;font-size:.82rem;font-family:monospace;outline:none;resize:vertical" placeholder='[{"title":"My Product","price":"9.99","description":"...","image":"https://...","checkoutUrl":"https://payhip.com/b/xxxxx"}]'></textarea>
+            <p style="font-size:.82rem;color:#5a7a9a;margin-bottom:12px">If the product API is unavailable, paste product data as a JSON array here. Fields: <code style="color:#00b4ff">title</code>, <code style="color:#00b4ff">price</code>, <code style="color:#00b4ff">description</code>, <code style="color:#00b4ff">image</code>, <code style="color:#00b4ff">checkoutUrl</code></p>
+            <textarea id="manualProducts" rows="8" style="width:100%;padding:12px 16px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08);border-radius:10px;color:#c8d8ec;font-size:.82rem;font-family:monospace;outline:none;resize:vertical" placeholder='[{"title":"My Product","price":"9.99","description":"...","image":"https://...","checkoutUrl":"https://checkout.stripe.com/..."}]'></textarea>
             <button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="CirkleAdmin.saveManual()">Save Manual Products</button>
           </div>
         </div>
@@ -253,11 +253,10 @@
           </div>
 
           <div class="content-card" style="margin-top:16px">
-            <h3 style="font-size:1rem;margin-bottom:8px">Payhip Sales &amp; Customers</h3>
-            <p style="font-size:.85rem;color:#6b8aaa;margin-bottom:12px">For detailed sales analytics, customer data, and revenue reports, visit your Payhip dashboard directly:</p>
-            <a href="https://payhip.com/dashboard" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Open Payhip Dashboard ↗</a>
-            <a href="https://payhip.com/dashboard/sales" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="margin-left:8px">Sales Report ↗</a>
-            <a href="https://payhip.com/dashboard/customers" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="margin-left:8px">Customers ↗</a>
+            <h3 style="font-size:1rem;margin-bottom:8px">Sales &amp; Customers</h3>
+            <p style="font-size:.85rem;color:#6b8aaa;margin-bottom:12px">For detailed sales analytics and customer data, use your Stripe dashboard and internal order tools.</p>
+            <a href="https://dashboard.stripe.com/" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Open Stripe Dashboard ↗</a>
+            <a href="../admin-products.html" class="btn btn-outline btn-sm" style="margin-left:8px">New Admin Portal ↗</a>
           </div>
         </div>
 
@@ -285,14 +284,14 @@
           </div>
 
           <div class="content-card" style="margin-bottom:16px">
-            <h3 style="font-size:1rem;margin-bottom:16px">Payhip Integration</h3>
+            <h3 style="font-size:1rem;margin-bottom:16px">Store Integration</h3>
             <div class="admin-field">
-              <label style="display:block;font-size:.82rem;color:#7a94b0;margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em">Payhip API Key</label>
-              <input type="text" id="cfg_payhipApiKey" style="width:100%;padding:12px 16px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08);border-radius:10px;color:#c8d8ec;font-size:.82rem;font-family:monospace;outline:none" />
+              <label style="display:block;font-size:.82rem;color:#7a94b0;margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em">Store API Key</label>
+              <input type="text" id="cfg_storeApiKey" style="width:100%;padding:12px 16px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08);border-radius:10px;color:#c8d8ec;font-size:.82rem;font-family:monospace;outline:none" />
             </div>
             <div class="admin-field" style="margin-top:12px">
-              <label style="display:block;font-size:.82rem;color:#7a94b0;margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em">Payhip Shop URL</label>
-              <input type="url" id="cfg_payhipShopUrl" style="width:100%;padding:12px 16px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08);border-radius:10px;color:#c8d8ec;font-size:.9rem;outline:none" />
+              <label style="display:block;font-size:.82rem;color:#7a94b0;margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em">Storefront URL</label>
+              <input type="url" id="cfg_storeUrl" style="width:100%;padding:12px 16px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08);border-radius:10px;color:#c8d8ec;font-size:.9rem;outline:none" />
             </div>
             <div class="admin-field" style="margin-top:12px">
               <label style="display:block;font-size:.82rem;color:#7a94b0;margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em">Sync Interval (minutes)</label>
@@ -323,7 +322,7 @@
   </main>
 
   <script src="../assets/js/config-store.js"></script>
-  <script src="../assets/js/payhip-sync.js"></script>
+  <script src="../assets/js/product-sync.js"></script>
   <script src="../assets/js/admin.js"></script>
 </body>
 </html>

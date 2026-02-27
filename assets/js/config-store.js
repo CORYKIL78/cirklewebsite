@@ -16,9 +16,9 @@
     heroSub: "Cirkle Development is a Roblox Technology Company committed to delivering top-tier products that seamlessly combine quality and simplicity.",
 
     /* Legacy store fields (unused) */
-    payhipShopUrl: "",
-    payhipApiKey: "",
-    payhipFeedUrl: "",
+    storeUrl: "",
+    storeApiKey: "",
+    storeFeedUrl: "",
     syncIntervalMinutes: 15,
 
     /* External links */
