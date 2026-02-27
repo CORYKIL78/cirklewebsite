@@ -35,8 +35,28 @@
   ],
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/products",
       "destination": "/products.html"
+    },
+    {
+      "source": "/about-us",
+      "destination": "/about-us.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/contact.html"
+    },
+    {
+      "source": "/careers",
+      "destination": "/careers.html"
+    },
+    {
+      "source": "/szimon-ai",
+      "destination": "/szimon-ai.html"
     },
     {
       "source": "/checkout",
@@ -53,6 +73,34 @@
     {
       "source": "/admin",
       "destination": "/admin-products.html"
+    },
+    {
+      "source": "/resources/blogs",
+      "destination": "/resources/blogs.html"
+    },
+    {
+      "source": "/resources/cirkleos",
+      "destination": "/resources/cirkleos.html"
+    },
+    {
+      "source": "/resources/pal-series",
+      "destination": "/resources/pal-series.html"
+    },
+    {
+      "source": "/resources/product-hub",
+      "destination": "/resources/product-hub.html"
+    },
+    {
+      "source": "/resources/sentinel-systems",
+      "destination": "/resources/sentinel-systems.html"
+    },
+    {
+      "source": "/legal/privacy-policy",
+      "destination": "/legal/privacy-policy.html"
+    },
+    {
+      "source": "/legal/terms-of-service",
+      "destination": "/legal/terms-of-service.html"
     }
   ]
 }

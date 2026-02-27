@@ -71,6 +71,19 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;background-image:
 .dropdown-panel a:hover{color:#fff;background:rgba(0,180,255,.08)}
 .dropdown-panel a .dd-icon{width:32px;height:32px;border-radius:8px;background:rgba(0,130,255,.1);display:grid;place-items:center;font-size:.95rem;flex-shrink:0}
 .nav-cta{margin-left:8px}
+.nav-actions{position:relative;display:flex;align-items:center;gap:8px;margin-left:10px}
+.nav-icon-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#fff;font-size:1.05rem;transition:all .2s}
+.nav-icon-btn:hover{background:rgba(0,180,255,.1);border-color:rgba(0,180,255,.4)}
+.cart-badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#0082ff;color:#fff;font-size:.68rem;font-weight:700;display:grid;place-items:center;border:2px solid #050d1a}
+.cart-popup{position:absolute;top:50px;right:0;width:300px;padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(7,16,32,.98);box-shadow:0 22px 40px rgba(0,0,0,.45);display:none;z-index:110}
+.cart-popup.open{display:block}
+.cart-popup-title{font-size:.92rem;font-weight:700;color:#fff;margin-bottom:10px}
+.cart-popup-items{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.cart-preview-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.03)}
+.cart-item-title{font-size:.82rem;color:#c8d8ec;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cart-item-price{font-size:.8rem;font-weight:700;color:#00d4ff;flex-shrink:0}
+.cart-empty{font-size:.82rem;color:#90a4bf;padding:6px 0}
+.cart-popup-btn{width:100%;justify-content:center}
 .mobile-toggle{display:none;background:none;border:none;color:#fff;padding:8px}
 .mobile-toggle svg{width:24px;height:24px}
 
@@ -252,7 +265,7 @@ html{scrollbar-width:thin;scrollbar-color:#0066ff #050d1a}
   .admin-row{grid-template-columns:1fr}
 }
 @media(max-width:768px){
-  .nav-links,.nav-cta{display:none}
+  .nav-links,.nav-cta,.nav-actions{display:none}
   .mobile-toggle{display:block}
   .features-grid,.products-grid,.proof-grid,.stat-grid{grid-template-columns:1fr}
   .footer-grid{grid-template-columns:1fr;gap:24px}

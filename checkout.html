@@ -75,10 +75,11 @@
                     <div class="form-group">
                         <label>Card Details</label>
                         <div id="card-element" class="stripe-element"></div>
+                        <div id="card-errors" style="margin-top: 8px; color: #c62828; font-size: 0.9em;"></div>
                     </div>
 
                     <button type="submit" class="btn-primary" style="width: 100%; padding: 14px;">
-                        Pay Now
+                        Continue to Checkout
                     </button>
                 </form>
 
@@ -215,10 +216,6 @@
                 errorMessage.style.display = 'block';
             }
         });
-
-        // Initialize
-        initStripe();
-        displayCart();
     </script>
 </body>
 </html>

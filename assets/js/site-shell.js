@@ -19,39 +19,48 @@
     <header class="site-header" id="mainHeader">\
       <div class="container">\
         <nav class="nav-inner">\
-          <a class="nav-brand" href="' + r("index.html") + '">\
+          <a class="nav-brand" href="' + r("") + '">\
             <span class="logo-icon">CD</span> Cirkle Development\
           </a>\
           <div class="nav-links" id="navLinks">\
-            <a href="' + r("index.html") + '">Home</a>\
+            <a href="' + r("") + '">Home</a>\
             <div class="nav-dropdown">\
               <button>Resources ' + chevron + '</button>\
               <div class="dropdown-panel">\
-                <a href="' + r("resources/cirkleos.html") + '"><span class="dd-icon">🖥️</span> CirkleOS</a>\
-                <a href="' + r("resources/blogs.html") + '"><span class="dd-icon">📝</span> Blogs</a>\
-                <a href="' + r("resources/pal-series.html") + '"><span class="dd-icon">🤝</span> Pal Series</a>\
+                <a href="' + r("resources/cirkleos") + '"><span class="dd-icon">🖥️</span> CirkleOS</a>\
+                <a href="' + r("resources/blogs") + '"><span class="dd-icon">📝</span> Blogs</a>\
+                <a href="' + r("resources/pal-series") + '"><span class="dd-icon">🤝</span> Pal Series</a>\
                 <a href="https://www.roblox.com/games/132122804601498/CD-Product-Hub" target="_blank" rel="noopener"><span class="dd-icon">📦</span> Product Hub</a>\
-                <a href="' + r("resources/sentinel-systems.html") + '"><span class="dd-icon">🛡️</span> Sentinel Security</a>\
+                <a href="' + r("resources/sentinel-systems") + '"><span class="dd-icon">🛡️</span> Sentinel Security</a>\
               </div>\
             </div>\
             <div class="nav-dropdown">\
               <button>Our Products ' + chevron + '</button>\
               <div class="dropdown-panel">\
-                <a href="' + r("products.html") + '"><span class="dd-icon">🛒</span> All Products</a>\
-                <a href="' + r("products.html") + '#featured"><span class="dd-icon">⭐</span> Featured</a>\
+                <a href="' + r("products") + '"><span class="dd-icon">🛒</span> All Products</a>\
+                <a href="' + r("products") + '#featured"><span class="dd-icon">⭐</span> Featured</a>\
               </div>\
             </div>\
             <div class="nav-dropdown">\
               <button>Corporate ' + chevron + '</button>\
               <div class="dropdown-panel">\
-                <a href="' + r("about-us.html") + '"><span class="dd-icon">🏢</span> About Us</a>\
+                <a href="' + r("about-us") + '"><span class="dd-icon">🏢</span> About Us</a>\
                 <a href="https://allcareers.cirkledevelopment.co.uk/#company/Cirkle%20Development" target="_blank" rel="noopener"><span class="dd-icon">💼</span> Careers</a>\
-                <a href="' + r("contact.html") + '"><span class="dd-icon">✉️</span> Contact</a>\
-                <a href="' + r("szimon-ai.html") + '"><span class="dd-icon">🤖</span> Szimon AI</a>\
+                <a href="' + r("contact") + '"><span class="dd-icon">✉️</span> Contact</a>\
+                <a href="' + r("szimon-ai") + '"><span class="dd-icon">🤖</span> Szimon AI</a>\
               </div>\
             </div>\
           </div>\
-          <a class="btn btn-primary btn-sm nav-cta" href="' + r("admin/index.html") + '">Client Area</a>\
+          <a class="btn btn-primary btn-sm nav-cta" href="' + r("admin/index") + '">Client Area</a>\
+          <div class="nav-actions">\
+            <a class="nav-icon-btn" href="' + r("account") + '" title="Account" aria-label="Account">👤</a>\
+            <button class="nav-icon-btn" id="cartToggle" title="Shopping cart" aria-label="Shopping cart" type="button">🛒<span class="cart-badge" id="cartCount">0</span></button>\
+            <div class="cart-popup" id="cartPopup" aria-hidden="true">\
+              <div class="cart-popup-title">Your Basket</div>\
+              <div class="cart-popup-items" id="cartPreviewItems"></div>\
+              <a class="btn btn-primary btn-sm cart-popup-btn" href="' + r("checkout") + '">View Basket</a>\
+            </div>\
+          </div>\
           <button class="mobile-toggle" id="mobileToggle" aria-label="Menu">\
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>\
           </button>\
@@ -73,23 +82,23 @@
           </div>\
           <div class="footer-col">\
             <h4>MyCirkle</h4>\
-            <a href="' + r("legal/privacy-policy.html") + '">Privacy Policy</a>\
-            <a href="' + r("legal/terms-of-service.html") + '">Terms of Service</a>\
+            <a href="' + r("legal/privacy-policy") + '">Privacy Policy</a>\
+            <a href="' + r("legal/terms-of-service") + '">Terms of Service</a>\
           </div>\
           <div class="footer-col">\
             <h4>Company</h4>\
             <a href="https://allcareers.cirkledevelopment.co.uk/#company/Cirkle%20Development" target="_blank" rel="noopener">Careers</a>\
-            <a href="' + r("contact.html") + '">Contact</a>\
+            <a href="' + r("contact") + '">Contact</a>\
           </div>\
           <div class="footer-col">\
             <h4>Products</h4>\
-            <a href="' + r("products.html") + '">Product Store</a>\
+            <a href="' + r("products") + '">Product Store</a>\
             <a href="https://www.roblox.com/games/132122804601498/CD-Product-Hub" target="_blank" rel="noopener">Product Hub</a>\
           </div>\
           <div class="footer-col">\
             <h4>About</h4>\
-            <a href="' + r("about-us.html") + '">About Us</a>\
-            <a href="' + r("szimon-ai.html") + '">Szimon AI</a>\
+            <a href="' + r("about-us") + '">About Us</a>\
+            <a href="' + r("szimon-ai") + '">Szimon AI</a>\
           </div>\
         </div>\
         <div class="footer-bottom">\
@@ -97,7 +106,7 @@
             <span>&copy; ' + new Date().getFullYear() + ' Cirkle Development. All rights reserved.</span>\
             <a href="https://sentinel.cirkledevelopment.co.uk" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: linear-gradient(135deg, #6d28d9, #a855f7); border-radius: 20px; color: white; text-decoration: none; font-size: 0.85em; font-weight: 600;" title="Protected by Sentinel Security">🛡️ Sentinel Security</a>\
           </div>\
-          <a href="' + r("admin-products.html") + '" class="admin-link" title="Admin Portal">⚙️ Admin</a>\
+          <a href="' + r("admin") + '" class="admin-link" title="Admin Portal">⚙️ Admin</a>\
         </div>\
       </div>\
     </footer>';
@@ -118,6 +127,59 @@
   if (toggleBtn && navLinks) {
     toggleBtn.addEventListener("click", function () {
       navLinks.classList.toggle("mobile-open");
+    });
+  }
+
+  var cartToggle = document.getElementById("cartToggle");
+  var cartPopup = document.getElementById("cartPopup");
+  var cartCount = document.getElementById("cartCount");
+  var cartPreviewItems = document.getElementById("cartPreviewItems");
+
+  function readCart() {
+    try {
+      var cart = JSON.parse(localStorage.getItem("cirkle_cart") || "[]");
+      return Array.isArray(cart) ? cart : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function renderCartPreview() {
+    if (!cartCount || !cartPreviewItems) return;
+    var cart = readCart();
+    cartCount.textContent = String(cart.length);
+    if (cart.length === 0) {
+      cartPreviewItems.innerHTML = '<p class="cart-empty">Your basket is empty.</p>';
+      return;
+    }
+
+    var top3 = cart.slice(0, 3);
+    cartPreviewItems.innerHTML = top3.map(function (item) {
+      var price = parseFloat(item.price || 0);
+      var displayPrice = Number.isFinite(price) ? "€" + price.toFixed(2) : "€0.00";
+      return '<div class="cart-preview-item"><span class="cart-item-title">' + item.title + '</span><span class="cart-item-price">' + displayPrice + '</span></div>';
+    }).join("");
+  }
+
+  if (cartToggle && cartPopup) {
+    renderCartPreview();
+
+    cartToggle.addEventListener("click", function (event) {
+      event.stopPropagation();
+      cartPopup.classList.toggle("open");
+      cartPopup.setAttribute("aria-hidden", cartPopup.classList.contains("open") ? "false" : "true");
+      renderCartPreview();
+    });
+
+    document.addEventListener("click", function (event) {
+      if (!cartPopup.contains(event.target) && !cartToggle.contains(event.target)) {
+        cartPopup.classList.remove("open");
+        cartPopup.setAttribute("aria-hidden", "true");
+      }
+    });
+
+    window.addEventListener("storage", function (event) {
+      if (event.key === "cirkle_cart") renderCartPreview();
     });
   }
 
