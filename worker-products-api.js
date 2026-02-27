@@ -40,10 +40,14 @@ export default {
         }
 
         const products = await getProducts(env);
+        const inventoryCount = product.status === 'limited-copies' ? (product.inventoryCount || 1) : null;
+        
         const enriched = {
           ...product,
           id: Date.now().toString(),
           createdAt: new Date().toISOString(),
+          status: product.status || 'active', // 'active', 'sold-out', 'limited-copies'
+          inventoryCount: inventoryCount, // null for unlimited, number for limited
           views: 0,
           clicks: 0,
           purchases: 0,
@@ -859,6 +863,15 @@ async function fulfillCheckoutSession(env, sessionId, providedSession = null) {
   for (const product of selectedProducts) {
     product.purchases = (product.purchases || 0) + 1;
     product.revenue = Number(product.revenue || 0) + Number(product.price || 0);
+    
+    // Decrement inventory for limited copies
+    if (product.status === 'limited-copies' && product.inventoryCount !== null) {
+      product.inventoryCount = Math.max(0, product.inventoryCount - 1);
+      // Auto-mark as sold out when inventory reaches 0
+      if (product.inventoryCount === 0) {
+        product.status = 'sold-out';
+      }
+    }
   }
   await putProducts(env, products);
 

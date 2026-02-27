@@ -76,14 +76,24 @@
         ? '<img src="' + p.image + '" alt="' + p.title + '" loading="lazy" style="width:100%;height:280px;object-fit:cover;border-radius:12px"/>'
         : '<span class="no-img">No image</span>';
 
-      return '<article class="product-card reveal delay-' + ((i % 5) + 1) + '" style="cursor:pointer;display:flex;flex-direction:column">' +
-        '<div class="product-img" onclick="CirkleProducts.showProductDetail(\'' + encodeURIComponent(p.id) + '\')" style="overflow:hidden;border-radius:12px;margin-bottom:12px">' + img + '</div>' +
+      var statusBadge = '';
+      var isSoldOut = p.status === 'sold-out';
+      if (p.status === 'sold-out') {
+        statusBadge = '<span style="position:absolute;top:12px;right:12px;background:rgba(255,50,50,.9);color:#fff;padding:6px 12px;border-radius:20px;font-size:.75rem;font-weight:600">Sold Out</span>';
+      } else if (p.status === 'limited-copies' && typeof p.inventoryCount === 'number') {
+        var copies = p.inventoryCount;
+        var label = copies === 1 ? 'copy' : 'copies';
+        statusBadge = '<span style="position:absolute;top:12px;right:12px;background:rgba(255,165,0,.9);color:#fff;padding:6px 12px;border-radius:20px;font-size:.75rem;font-weight:600">' + copies + ' ' + label + '</span>';
+      }
+
+      return '<article class="product-card reveal delay-' + ((i % 5) + 1) + '" style="cursor:pointer;display:flex;flex-direction:column;position:relative' + (isSoldOut ? ';opacity:.7' : '') + '">' +
+        '<div class="product-img" onclick="' + (isSoldOut ? '' : 'CirkleProducts.showProductDetail(\'' + encodeURIComponent(p.id) + '\')') + '" style="overflow:hidden;border-radius:12px;margin-bottom:12px;position:relative">' + img + statusBadge + '</div>' +
         '<div class="product-body" style="flex-grow:1;display:flex;flex-direction:column">' +
-          '<h3 onclick="CirkleProducts.showProductDetail(\'' + encodeURIComponent(p.id) + '\')" style="cursor:pointer;margin-bottom:8px;color:var(--text)">' + p.title + '</h3>' +
+          '<h3 onclick="' + (isSoldOut ? '' : 'CirkleProducts.showProductDetail(\'' + encodeURIComponent(p.id) + '\')') + '" style="cursor:' + (isSoldOut ? 'default' : 'pointer') + ';margin-bottom:8px;color:var(--text)">' + p.title + '</h3>' +
           '<p class="product-price" style="font-size:1.3em;font-weight:600;color:#00d4ff;margin-bottom:12px">' + (p.price || 'See price') + '</p>' +
           '<div class="product-footer" style="display:flex;gap:8px;margin-top:auto">' +
-            '<button class="btn btn-primary btn-sm js-add-cart" data-product-id="' + encodeURIComponent(p.id) + '" style="flex:1">Add to Cart</button>' +
-            '<button class="btn btn-secondary btn-sm" onclick="CirkleProducts.showProductDetail(\'' + encodeURIComponent(p.id) + '\'); return false;" style="flex:1">Details</button>' +
+            '<button class="btn btn-primary btn-sm js-add-cart" data-product-id="' + encodeURIComponent(p.id) + '" style="flex:1' + (isSoldOut ? ';opacity:.5;cursor:not-allowed;pointer-events:none' : '') + '">' + (isSoldOut ? 'Sold Out' : 'Add to Cart') + '</button>' +
+            '<button class="btn btn-secondary btn-sm" onclick="' + (isSoldOut ? '' : 'CirkleProducts.showProductDetail(\'' + encodeURIComponent(p.id) + '\'); return false;') + '" style="flex:1' + (isSoldOut ? ';opacity:.5;cursor:not-allowed;pointer-events:none' : '') + '">Details</button>' +
           '</div>' +
         '</div>' +
       '</article>';
