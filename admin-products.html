@@ -6,69 +6,104 @@
   <title>Admin Dashboard - Cirkle Development</title>
   <style>
     *{margin:0;padding:0;box-sizing:border-box}
-    body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:#050d1a;color:#d1e4fb;min-height:100vh;overflow:hidden}
+    body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:#050d1a;color:#d1e4fb;min-height:100vh;overflow-x:hidden}
     .bg{position:fixed;inset:0;z-index:-1;overflow:hidden}
     .orb{position:absolute;border-radius:50%;filter:blur(120px);opacity:.24;animation:float 16s ease-in-out infinite}
     .orb:nth-child(1){width:520px;height:520px;left:-120px;top:-120px;background:#0066ff}
     .orb:nth-child(2){width:420px;height:420px;right:-120px;top:30%;background:#00d4ff;animation-delay:-6s}
     .orb:nth-child(3){width:380px;height:380px;left:34%;bottom:-140px;background:#7b61ff;animation-delay:-10s}
     @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-22px)}}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes slideIn{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+    @keyframes slideInUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes slideInDown{from{opacity:0;transform:translateY(-30px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes scaleIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+    @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 
-    .auth{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:rgba(5,13,26,.9)}
-    .auth-card{width:min(460px,100%);background:linear-gradient(180deg,rgba(10,22,45,.94),rgba(7,14,29,.95));border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+    .auth{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:rgba(5,13,26,.95);backdrop-filter:blur(4px);z-index:200;animation:fadeIn .3s}
+    .auth-card{width:min(460px,100%);background:linear-gradient(180deg,rgba(10,22,45,.94),rgba(7,14,29,.95));border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.55);animation:scaleIn .4s cubic-bezier(.34,1.56,.64,1)}
     .brand{display:flex;align-items:center;gap:12px;margin-bottom:16px}
-    .logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#00b4ff,#0066ff);display:grid;place-items:center;color:#fff;font-weight:800}
+    .logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#00b4ff,#0066ff);display:grid;place-items:center;color:#fff;font-weight:800;font-size:.9rem}
     .title{font-size:1.25rem;font-weight:800;color:#fff}
     .muted{color:#86a7cb;font-size:.9rem}
     .field{display:flex;flex-direction:column;gap:7px;margin-top:12px}
-    .field label{font-size:.76rem;color:#9ab9db;letter-spacing:.08em;text-transform:uppercase}
-    .field input,.field textarea,.field select{padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.24);color:#e5f1ff;outline:none}
-    .field input:focus,.field textarea:focus,.field select:focus{border-color:#00b4ff}
-    .btn{padding:11px 14px;border:none;border-radius:10px;cursor:pointer;font-weight:700;transition:.2s}
+    .field label{font-size:.76rem;color:#9ab9db;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+    .field input{padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.24);color:#e5f1ff;outline:none;transition:.2s}
+    .field input:focus{border-color:#00b4ff;box-shadow:0 0 12px rgba(0,180,255,.2)}
+    .btn{padding:11px 14px;border:none;border-radius:10px;cursor:pointer;font-weight:700;transition:.2s;font-size:.9rem}
     .btn-primary{background:linear-gradient(135deg,#00b4ff,#0066ff);color:#fff}
+    .btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,130,255,.3)}
     .btn-secondary{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);color:#d7e8fb}
+    .btn-secondary:hover{background:rgba(255,255,255,.12)}
     .btn-danger{background:rgba(255,0,100,.14);border:1px solid rgba(255,0,100,.3);color:#ff9fc8}
-    .btn:hover{transform:translateY(-1px)}
-    .error{display:none;margin-top:12px;padding:10px;border-radius:10px;background:rgba(255,0,100,.12);border:1px solid rgba(255,0,100,.28);color:#ff9fc8}
+    .btn-danger:hover{background:rgba(255,0,100,.24)}
+    .btn.btn-sm{padding:8px 10px;font-size:.8rem}
+    .error{display:none;margin-top:12px;padding:10px;border-radius:10px;background:rgba(255,0,100,.12);border:1px solid rgba(255,0,100,.28);color:#ff9fc8;animation:slideIn .3s}
 
-    .dash{display:none;height:100vh;grid-template-rows:68px 1fr}
-    .top{display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid rgba(255,255,255,.09);background:rgba(7,16,32,.76);backdrop-filter:blur(12px)}
+    .dash{display:none;height:100vh;grid-template-rows:68px 1fr;animation:fadeIn .4s}
+    .top{display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid rgba(255,255,255,.09);background:linear-gradient(180deg,rgba(7,16,32,.9),rgba(5,14,28,.85));backdrop-filter:blur(10px)}
     .top-left{display:flex;align-items:center;gap:10px}
-    .top h1{font-size:1rem;color:#fff}
+    .top h1{font-size:1rem;font-weight:800;color:#fff}
     .top .user{font-size:.85rem;color:#9ab9db}
 
     .layout{display:grid;grid-template-columns:260px 1fr;min-height:0}
-    .side{border-right:1px solid rgba(255,255,255,.08);padding:16px;background:rgba(255,255,255,.01);overflow:auto}
-    .nav-btn{width:100%;text-align:left;padding:11px 12px;border-radius:10px;border:1px solid transparent;background:transparent;color:#9ab9db;cursor:pointer;margin-bottom:8px}
-    .nav-btn.active{background:rgba(0,130,255,.16);border-color:rgba(0,130,255,.36);color:#fff}
+    .side{border-right:1px solid rgba(255,255,255,.08);padding:16px;background:rgba(255,255,255,.01);overflow-y:auto}
+    .nav-btn{width:100%;text-align:left;padding:11px 12px;border-radius:10px;border:1px solid transparent;background:transparent;color:#9ab9db;cursor:pointer;margin-bottom:8px;transition:.2s;font-weight:600}
+    .nav-btn:hover{background:rgba(0,130,255,.08);color:#fff;transform:translateX(4px)}
+    .nav-btn.active{background:linear-gradient(135deg,rgba(0,180,255,.16),rgba(0,100,255,.1));border-color:rgba(0,130,255,.36);color:#fff;box-shadow:0 0 12px rgba(0,130,255,.15);animation:slideInUp .3s}
 
-    .main{padding:18px;overflow:auto}
-    .panel{display:none}
+    .main{padding:18px;overflow-y:auto;animation:fadeIn .4s}
+    .panel{display:none;animation:fadeIn .3s}
     .panel.active{display:block}
-    .card{background:linear-gradient(180deg,rgba(10,22,45,.92),rgba(7,14,29,.95));border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:16px;margin-bottom:14px}
-    .card h2{font-size:1rem;color:#fff;margin-bottom:10px}
+    .card{background:linear-gradient(180deg,rgba(10,22,45,.92),rgba(7,14,29,.95));border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:16px;margin-bottom:14px;animation:slideInUp .4s;transition:.2s}
+    .card:hover{border-color:rgba(0,130,255,.2);box-shadow:0 0 20px rgba(0,130,255,.08)}
+    .card h2{font-size:1rem;color:#fff;margin-bottom:10px;font-weight:800}
 
+    .card h3{font-size:.95rem;color:#fff;margin:0}
     .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
     .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:12px}
-    .stat{background:linear-gradient(135deg,#10274f,#183665);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:14px}
-    .stat .k{font-size:.78rem;color:#8eb3d9;margin-bottom:4px}
+    .stat{background:linear-gradient(135deg,#10274f,#183665);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:14px;animation:slideInUp .4s;cursor:pointer;transition:.2s}
+    .stat:hover{transform:translateY(-4px);border-color:rgba(0,130,255,.3);box-shadow:0 10px 24px rgba(0,130,255,.1)}
+    .stat .k{font-size:.78rem;color:#8eb3d9;margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em}
     .stat .v{font-size:1.45rem;color:#fff;font-weight:800}
 
     .list{display:grid;gap:10px}
-    .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)}
-    .row h3{font-size:.96rem;color:#fff}
-    .row p{font-size:.82rem;color:#8eb3d9}
+    .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);animation:slideIn .4s;transition:.2s;cursor:pointer}
+    .row:hover{background:rgba(0,130,255,.05);border-color:rgba(0,130,255,.2);transform:translateX(2px)}
+    .row h3{font-size:.96rem;color:#fff;margin:0}
+    .row p{font-size:.82rem;color:#8eb3d9;margin:0}
     .row .actions{display:flex;gap:8px}
-    .status{display:none;margin:10px 0;padding:10px;border-radius:10px;font-size:.9rem}
-    .status.success{display:block;background:rgba(0,220,120,.12);border:1px solid rgba(0,220,120,.28);color:#9ef2c8}
-    .status.error{display:block;background:rgba(255,0,100,.12);border:1px solid rgba(255,0,100,.28);color:#ff9fc8}
-    .status.loading{display:block;background:rgba(0,130,255,.12);border:1px solid rgba(0,130,255,.28);color:#a7d3ff}
+    .status-msg{display:none;margin:10px 0;padding:10px;border-radius:10px;font-size:.9rem;animation:slideInDown .3s}
+    .status-msg.success{display:block;background:rgba(0,220,120,.12);border:1px solid rgba(0,220,120,.28);color:#9ef2c8}
+    .status-msg.error{display:block;background:rgba(255,0,100,.12);border:1px solid rgba(255,0,100,.28);color:#ff9fc8}
+    .status-msg.loading{display:block;background:rgba(0,130,255,.12);border:1px solid rgba(0,130,255,.28);color:#a7d3ff}
 
-    .chart{height:220px;border-radius:12px;border:1px solid rgba(0,180,255,.2);background:linear-gradient(180deg,rgba(0,180,255,.08),rgba(0,100,220,.03));overflow:hidden}
-    .chart svg{width:100%;height:100%}
+    .form-group{margin-bottom:12px}
+    .form-group label{display:block;font-size:.82rem;color:#9ab9db;margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+    .form-group input, .form-group textarea, .form-group select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.24);color:#e5f1ff;outline:none;transition:.2s;font-family:inherit}
+    .form-group input:focus, .form-group textarea:focus, .form-group select:focus{border-color:#00b4ff;box-shadow:0 0 12px rgba(0,180,255,.15)}
 
-    .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.62);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:20px;z-index:100}
-    .modal-card{width:min(720px,100%);max-height:80vh;overflow:auto;background:#0a1630;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:16px}
+    .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.62);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:20px;z-index:300;animation:fadeIn .2s}
+    .modal.open{display:flex}
+    .modal-card{width:min(520px,100%);background:linear-gradient(180deg,rgba(10,22,45,.98),rgba(7,14,29,.96));border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:20px;box-shadow:0 40px 100px rgba(0,0,0,.6);animation:scaleIn .3s cubic-bezier(.34,1.56,.64,1)}
+    .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.08)}
+    .modal-header h2{margin:0;font-size:1.1rem;color:#fff}
+    .modal-close{background:none;border:none;color:#9ab9db;cursor:pointer;font-size:1.4rem;padding:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;transition:.2s}
+    .modal-close:hover{color:#fff;transform:rotate(90deg)}
+    .modal-body{max-height:60vh;overflow-y:auto;padding-right:8px}
+    .modal-body::-webkit-scrollbar{width:6px}
+    .modal-body::-webkit-scrollbar-track{background:rgba(255,255,255,.05)}
+    .modal-body::-webkit-scrollbar-thumb{background:rgba(0,180,255,.3);border-radius:3px}
+    .detail-item{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.06)}
+    .detail-label{font-size:.78rem;color:#9ab9db;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+    .detail-value{font-size:.95rem;color:#fff;font-weight:500}
+    .detail-section{margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}
+
+    .toast-container{position:fixed;bottom:20px;right:20px;z-index:400;pointer-events:none}
+    .toast{background:linear-gradient(135deg,rgba(0,220,120,.16),rgba(0,200,100,.1));border:1px solid rgba(0,220,120,.28);border-radius:10px;padding:14px 16px;color:#9ef2c8;margin-bottom:8px;animation:slideInUp .3s;max-width:320px;box-shadow:0 10px 30px rgba(0,0,0,.3);pointer-events:auto}
+    .toast.error{background:linear-gradient(135deg,rgba(255,0,100,.16),rgba(255,0,80,.1));border-color:rgba(255,0,100,.28);color:#ff9fc8}
+    .toast.info{background:linear-gradient(135deg,rgba(0,180,255,.16),rgba(0,150,255,.1));border-color:rgba(0,180,255,.28);color:#a7d3ff}
 
     @media(max-width:980px){
       .layout{grid-template-columns:1fr}
@@ -101,27 +136,28 @@
 
     <div class="layout">
       <aside class="side">
-        <button class="nav-btn active" onclick="switchTab('products', this)">Products</button>
-        <button class="nav-btn" onclick="switchTab('analytics', this)">Analytics</button>
-        <button class="nav-btn" onclick="switchTab('blogs', this)">Blogs</button>
-        <button class="nav-btn" onclick="switchTab('marketing', this)">Marketing</button>
+        <button class="nav-btn active" onclick="switchTab('products', this)">📦 Products</button>
+        <button class="nav-btn" onclick="switchTab('analytics', this)">📊 Analytics</button>
+        <button class="nav-btn" onclick="switchTab('customers', this)">👥 Customers</button>
+        <button class="nav-btn" onclick="switchTab('blogs', this)">📝 Blogs</button>
+        <button class="nav-btn" onclick="switchTab('marketing', this)">💼 Marketing</button>
       </aside>
 
       <main class="main">
         <section id="tab-products" class="panel active">
           <div class="card">
             <h2>Create / Update Product</h2>
-            <div class="status" id="productStatus"></div>
+            <div class="status-msg" id="productStatus"></div>
             <div class="grid-2">
-              <div class="field"><label>Title</label><input id="pTitle" /></div>
-              <div class="field"><label>Price (EUR)</label><input id="pPrice" type="number" step="0.01" /></div>
+              <div class="form-group"><label>Title</label><input id="pTitle" /></div>
+              <div class="form-group"><label>Price (EUR)</label><input id="pPrice" type="number" step="0.01" /></div>
             </div>
-            <div class="field"><label>Description</label><textarea id="pDescription" rows="5"></textarea></div>
-            <div class="field"><label>Cover Image URL (optional)</label><input id="pCoverImage" /></div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-              <button class="btn btn-primary" onclick="saveProduct()">Save Product</button>
-              <button class="btn btn-secondary" onclick="resetProductForm()">Reset</button>
-              <button class="btn btn-secondary" onclick="seedTestProduct()">Seed Stripe Test Product</button>
+            <div class="form-group"><label>Description</label><textarea id="pDescription" rows="4"></textarea></div>
+            <div class="form-group"><label>Cover Image URL (optional)</label><input id="pCoverImage" /></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+              <button class="btn btn-primary" onclick="saveProduct()">💾 Save Product</button>
+              <button class="btn btn-secondary" onclick="resetProductForm()">↻ Reset</button>
+              <button class="btn btn-secondary" onclick="seedTestProduct()">⚡ Seed Test</button>
             </div>
           </div>
           <div class="card">
@@ -135,26 +171,33 @@
             <div class="stat"><div class="k">Total Views</div><div class="v" id="aViews">0</div></div>
             <div class="stat"><div class="k">Total Purchases</div><div class="v" id="aPurchases">0</div></div>
             <div class="stat"><div class="k">Total Revenue</div><div class="v" id="aRevenue">€0.00</div></div>
-            <div class="stat"><div class="k">Total Downloads</div><div class="v" id="aDownloads">0</div></div>
+            <div class="stat"><div class="k">Unique Visitors</div><div class="v" id="aUnique">0</div></div>
           </div>
           <div class="card">
-            <h2>Performance</h2>
-            <div class="chart"><svg viewBox="0 0 700 220" preserveAspectRatio="none"><defs><linearGradient id="grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#25c7ff" stop-opacity=".35"/><stop offset="100%" stop-color="#25c7ff" stop-opacity="0"/></linearGradient></defs><path d="M0 170 C80 150,120 130,180 138 C250 148,290 105,350 95 C430 82,470 64,520 48 C600 30,640 52,700 60 L700 220 L0 220 Z" fill="url(#grad)"></path><path d="M0 170 C80 150,120 130,180 138 C250 148,290 105,350 95 C430 82,470 64,520 48 C600 30,640 52,700 60" fill="none" stroke="#25c7ff" stroke-width="3"></path></svg></div>
+            <h2>Page Analytics</h2>
+            <div style="display:flex;gap:8px;margin-bottom:12px">
+              <button class="btn btn-secondary btn-sm" onclick="resetAnalytics()">🗑️ Clear Data</button>
+            </div>
+            <div class="list" id="analyticsList" style="max-height:300px;overflow:auto"></div>
           </div>
+        </section>
+
+        <section id="tab-customers" class="panel">
           <div class="card">
-            <h2>Products Analytics</h2>
-            <div class="list" id="analyticsList"></div>
+            <h2>Customers</h2>
+            <div class="status-msg" id="customersStatus"></div>
+            <div class="list" id="customersList"></div>
           </div>
         </section>
 
         <section id="tab-blogs" class="panel">
           <div class="card">
-            <h2>Create Blog</h2>
-            <div class="status" id="blogStatus"></div>
-            <div class="field"><label>Title</label><input id="bTitle" /></div>
-            <div class="field"><label>Category</label><input id="bCategory" placeholder="Update, News, Tutorial"/></div>
-            <div class="field"><label>Content</label><textarea id="bContent" rows="8"></textarea></div>
-            <div style="display:flex;gap:8px"><button class="btn btn-primary" onclick="saveBlog()">Save Blog</button><button class="btn btn-secondary" onclick="resetBlogForm()">Reset</button></div>
+            <h2>Create Blog Post</h2>
+            <div class="status-msg" id="blogStatus"></div>
+            <div class="form-group"><label>Title</label><input id="bTitle" /></div>
+            <div class="form-group"><label>Category</label><input id="bCategory" placeholder="Update, News, Tutorial"/></div>
+            <div class="form-group"><label>Content</label><textarea id="bContent" rows="6"></textarea></div>
+            <div style="display:flex;gap:8px"><button class="btn btn-primary" onclick="saveBlog()">📝 Publish</button><button class="btn btn-secondary" onclick="resetBlogForm()">Cancel</button></div>
           </div>
           <div class="card">
             <h2>Blogs List</h2>
@@ -169,21 +212,21 @@
           </div>
           <div class="card">
             <h2>Create Marketing Client</h2>
-            <div class="status" id="marketingStatus"></div>
+            <div class="status-msg" id="marketingStatus"></div>
             <div class="grid-2">
-              <div class="field"><label>Business Name</label><input id="mBusinessName" /></div>
-              <div class="field"><label>Business Email</label><input id="mBusinessEmail" type="email" /></div>
+              <div class="form-group"><label>Business Name</label><input id="mBusinessName" /></div>
+              <div class="form-group"><label>Business Email</label><input id="mBusinessEmail" type="email" /></div>
             </div>
             <div class="grid-2">
-              <div class="field"><label>Discord Server</label><input id="mDiscordServer" /></div>
-              <div class="field"><label>Roblox Community Link</label><input id="mRobloxCommunity" /></div>
+              <div class="form-group"><label>Discord Server</label><input id="mDiscordServer" /></div>
+              <div class="form-group"><label>Roblox Community Link</label><input id="mRobloxCommunity" /></div>
             </div>
             <div class="grid-2">
-              <div class="field"><label>Representative Name</label><input id="mRepName" /></div>
-              <div class="field"><label>Discord Username</label><input id="mDiscordUser" /></div>
+              <div class="form-group"><label>Representative Name</label><input id="mRepName" /></div>
+              <div class="form-group"><label>Discord Username</label><input id="mDiscordUser" /></div>
             </div>
-            <div class="field"><label>Pricing Plan</label><select id="mPricing"><option>Starter</option><option>Growth</option><option>Enterprise</option></select></div>
-            <button class="btn btn-primary" onclick="createMarketingClient()">Create Client</button>
+            <div class="form-group"><label>Pricing Plan</label><select id="mPricing"><option>Starter</option><option>Growth</option><option>Enterprise</option></select></div>
+            <button class="btn btn-primary" onclick="createMarketingClient()">✨ Create Client</button>
           </div>
           <div class="card">
             <h2>Marketing Clients</h2>
@@ -194,10 +237,12 @@
     </div>
   </section>
 
+  <div class="toast-container" id="toastContainer"></div>
+
   <div class="modal" id="detailModal">
     <div class="modal-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h3 id="detailTitle" style="color:#fff">Details</h3><button class="btn btn-secondary" onclick="closeDetail()">Close</button></div>
-      <pre id="detailBody" style="white-space:pre-wrap;line-height:1.7;color:#d1e4fb"></pre>
+      <div class="modal-header"><h2 id="detailTitle">Details</h2><button class="modal-close" onclick="closeDetailModal()">×</button></div>
+      <div class="modal-body" id="detailBody"></div>
     </div>
   </div>
 

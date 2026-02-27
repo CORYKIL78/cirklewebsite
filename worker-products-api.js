@@ -182,6 +182,55 @@ export default {
         return json(analytics, corsHeaders);
       }
 
+      // ==================== CUSTOMERS ====================
+
+      // GET /customers - Get all customers with purchase history
+      if (method === 'GET' && path === '/customers') {
+        const data = await env.PRODUCTS_KV.get('customers_list');
+        const customers = data ? JSON.parse(data) : [];
+        customers.sort((a, b) => new Date(b.purchaseDate).getTime() - new Date(a.purchaseDate).getTime());
+        return json(customers, corsHeaders);
+      }
+
+      // POST /customers - Create/update customer record (internal use from checkout)
+      if (method === 'POST' && path === '/customers') {
+        const body = await request.json();
+        const required = ['firstName', 'email', 'products'];
+
+        const missing = required.filter(key => !body[key]);
+        if (missing.length) {
+          return json({ error: `Missing required fields: ${missing.join(', ')}` }, corsHeaders, 400);
+        }
+
+        const data = await env.PRODUCTS_KV.get('customers_list');
+        const customers = data ? JSON.parse(data) : [];
+
+        // Check if customer already exists
+        const existing = customers.find(c => c.email.toLowerCase() === String(body.email).toLowerCase());
+        
+        const now = new Date().toISOString();
+        const customer = {
+          id: existing ? existing.id : `cust_${Date.now()}`,
+          firstName: String(body.firstName).trim(),
+          email: String(body.email).trim().toLowerCase(),
+          products: body.products || [],
+          purchaseDate: body.purchaseDate || now,
+          totalPrice: body.totalPrice || 0,
+          createdAt: existing ? existing.createdAt : now,
+          updatedAt: now
+        };
+
+        if (existing) {
+          const index = customers.findIndex(c => c.id === existing.id);
+          customers[index] = customer;
+        } else {
+          customers.push(customer);
+        }
+
+        await env.PRODUCTS_KV.put('customers_list', JSON.stringify(customers));
+        return json({ success: true, customer }, corsHeaders);
+      }
+
       // ==================== MARKETING CLIENTS ====================
 
       // GET /marketing/clients - List marketing clients
@@ -275,52 +324,93 @@ export default {
         }
 
         const data = await env.PRODUCTS_KV.get('marketing_clients_list');
-        const clients = data ? JSON.parse(data) : [];
-        const index = clients.findIndex(c => c.id === clientId);
-
-        if (index === -1) {
-          return json({ error: 'Client not found' }, corsHeaders, 404);
+        const clients = data ? JSON.parse(data) : []; and track customer
+      if (method === 'POST' && path === '/checkout') {
+        const { cartItems, email, firstName } = await request.json();
+        
+        if (!cartItems || !Array.isArray(cartItems) || cartItems.length === 0) {
+          return json({ error: 'Cart is empty' }, corsHeaders, 400);
         }
 
-        clients[index].advertisement = String(advertisement).trim();
-        clients[index].updatedAt = new Date().toISOString();
-        await env.PRODUCTS_KV.put('marketing_clients_list', JSON.stringify(clients));
+        if (!email) {
+          return json({ error: 'Email is required' }, corsHeaders, 400);
+        }
 
-        return json({ success: true, client: clients[index] }, corsHeaders);
-      }
-
-      // POST /admin/seed-test-product - Seed one Stripe test product
-      if (method === 'POST' && path === '/admin/seed-test-product') {
+        // Get products data
         const data = await env.PRODUCTS_KV.get('products_list');
         const products = data ? JSON.parse(data) : [];
 
-        const existing = products.find(p => p.id === 'test_stripe_product' || p.title === 'Stripe Test Product');
-        if (existing) {
-          return json({ success: true, product: existing, message: 'Test product already exists' }, corsHeaders);
+        // Build line items for Stripe
+        const lineItems = cartItems.map(item => {
+          const product = products.find(p => p.id === item.id);
+          if (!product) throw new Error(`Product ${item.id} not found`);
+
+          return {
+            price_data: {
+              currency: 'eur',
+              product_data: {
+                name: product.title,
+                description: product.description.substring(0, 100)
+              },
+              unit_amount: Math.round(product.price * 100) // Convert to cents
+            },
+            quantity: 1
+          };
+        });
+
+        // Calculate total price
+        const totalPrice = cartItems.reduce((sum, item) => {
+          const product = products.find(p => p.id === item.id);
+          return sum + (product ? product.price : 0);
+        }, 0);
+
+        // Create Stripe session using REST API
+        const stripeResponse = await stripeAPI(env, 'POST', '/v1/checkout/sessions', {
+          payment_method_types: ['card'],
+          line_items: lineItems,
+          mode: 'payment',
+          success_url: `https://cirkledevelopment.co.uk/checkout-success?session_id={CHECKOUT_SESSION_ID}`,
+          cancel_url: `https://cirkledevelopment.co.uk/checkout`,
+          customer_email: email,
+          metadata: {
+            cartItems: JSON.stringify(cartItems),
+            email,
+            firstName: firstName || 'Guest'
+          }
+        });
+
+        if (stripeResponse.error) {
+          return json({ error: stripeResponse.error.message }, corsHeaders, 400);
         }
 
-        const testProduct = {
-          id: 'test_stripe_product',
-          title: 'Stripe Test Product',
-          price: 4.99,
-          currency: 'EUR',
-          description: 'Test payment product for checkout validation.',
-          coverImage: '',
-          bannerImage: '',
-          productFile: null,
-          createdAt: new Date().toISOString(),
-          views: 0,
-          clicks: 0,
-          purchases: 0,
-          revenue: 0,
-          downloads: 0
+        // Store customer record with purchase info
+        const customerProducts = cartItems.map(item => {
+          const product = products.find(p => p.id === item.id);
+          return {
+            id: item.id,
+            title: product ? product.title : 'Unknown Product',
+            price: product ? product.price : 0
+          };
+        });
+
+        const customerData = {
+          firstName: firstName || 'Guest',
+          email: email,
+          products: customerProducts,
+          purchaseDate: new Date().toISOString(),
+          totalPrice: totalPrice
         };
 
-        products.push(testProduct);
-        await env.PRODUCTS_KV.put('products_list', JSON.stringify(products));
-
-        return json({ success: true, product: testProduct }, corsHeaders);
-      }
+        // Create customer record
+        try {
+          await fetch(new URL(request.url).origin + '/customers', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(customerData)
+          });
+        } catch (e) {
+          console.error('Failed to store customer:', e);
+          // Don't fail the checkout if customer storage fails
 
       // ==================== STRIPE CHECKOUT ====================
 

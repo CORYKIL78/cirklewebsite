@@ -14,48 +14,74 @@
     .orb:nth-child(2){width:420px;height:420px;right:-120px;top:30%;background:#00d4ff;animation-delay:-6s}
     .orb:nth-child(3){width:380px;height:380px;left:34%;bottom:-140px;background:#7b61ff;animation-delay:-10s}
     @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-26px)}}
-
-    .wrap{max-width:1120px;margin:0 auto;padding:44px 20px 70px}
-    .top-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-    .btn{padding:12px 16px;border-radius:10px;border:none;cursor:pointer;font-weight:700;transition:.2s;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
-    .btn-primary{background:linear-gradient(135deg,#00b4ff,#0066ff);color:#fff}
-    .btn-primary:hover{transform:translateY(-1px);box-shadow:0 14px 28px rgba(0,130,255,.35)}
-    .btn-secondary{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);color:#d4e6fb}
-
-    .hero{text-align:center;margin-bottom:24px}
-    .hero h1{font-size:clamp(2rem,4vw,2.8rem);background:linear-gradient(135deg,#00d4ff,#0082ff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-    .hero p{color:#7f9ebd;margin-top:8px}
-
-    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-    .card{background:linear-gradient(180deg,rgba(10,22,45,.92),rgba(6,14,28,.94));border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:20px;box-shadow:0 35px 100px rgba(0,0,0,.45)}
-    .card h2{color:#fff;font-size:1.25rem;margin-bottom:12px}
-
-    .cart-item{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
-    .item-title{font-weight:600;color:#fff}
-    .item-price{color:#00d4ff;font-weight:700}
-    .btn-remove{background:rgba(255,0,100,.12);border:1px solid rgba(255,0,100,.25);color:#ff8fb7;padding:7px 10px;border-radius:8px;cursor:pointer}
-
-    .summary{margin-top:14px;border-top:1px solid rgba(255,255,255,.1);padding-top:12px}
-    .row{display:flex;justify-content:space-between;margin-bottom:8px;color:#a6bfdc}
-    .row.total{font-size:1.15rem;color:#fff;font-weight:700;margin-top:10px}
-
-    .field{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
-    .field label{font-size:.78rem;color:#93b3d8;text-transform:uppercase;letter-spacing:.08em}
-    .field input{padding:12px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.25);color:#dcecff;outline:none}
-    .field input:focus{border-color:#00b4ff;box-shadow:0 0 0 3px rgba(0,130,255,.18)}
-    .stripe{padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.25)}
-
-    .alert{display:none;margin-bottom:12px;padding:10px;border-radius:10px;font-size:.92rem}
-    .error{background:rgba(255,0,100,.12);border:1px solid rgba(255,0,100,.28);color:#ff99c2}
-
-    .loading{display:none;text-align:center;margin-top:10px}
-    .spinner{width:26px;height:26px;border:3px solid rgba(255,255,255,.15);border-top-color:#00d4ff;border-radius:50%;margin:0 auto 8px;animation:spin .9s linear infinite}
+    @keyframes slideInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes bounce{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
     @keyframes spin{to{transform:rotate(360deg)}}
 
-    .empty{color:#7ea0c3;text-align:center;padding:16px}
+    .wrap{max-width:900px;margin:0 auto;padding:44px 20px 70px}
+    .top-actions{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px;gap:10px}
+    .top-link{color:#86a7cb;text-decoration:none;font-size:.9rem;transition:.2s}
+    .top-link:hover{color:#fff}
 
-    @media (max-width:900px){
-      .grid{grid-template-columns:1fr}
+    .steps{display:flex;gap:12px;margin-bottom:32px;align-items:center;justify-content:center;flex-wrap:wrap}
+    .step{width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.2);display:grid;place-items:center;font-weight:700;transition:all .3s;position:relative}
+    .step.active{background:linear-gradient(135deg,#00b4ff,#0066ff);border-color:#0066ff;color:#fff;box-shadow:0 0 20px rgba(0,130,255,.4)}
+    .step.completed{background:linear-gradient(135deg,#4ade80,#22c55e);border-color:#22c55e;color:#fff}
+    .step.pending{color:#5a7a9a}
+    .step-separator{width:20px;height:2px;background:rgba(255,255,255,.15)}
+    .step-separator.active{background:linear-gradient(90deg,#00b4ff,#0066ff)}
+
+    .card{background:linear-gradient(180deg,rgba(10,22,45,.92),rgba(6,14,28,.94));border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:32px;box-shadow:0 35px 100px rgba(0,0,0,.45);animation:slideInUp .5s ease-out}
+    .card h2{color:#fff;font-size:1.4rem;margin-bottom:6px}
+    .card p{color:#86a7cb;font-size:.95rem;margin-bottom:24px}
+
+    .section{display:none}
+    .section.active{display:block;animation:slideInUp .4s ease-out}
+
+    .cart-item{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+    .item-name{font-weight:600;color:#fff}
+    .item-price{color:#00d4ff;font-weight:700}
+
+    .summary{margin-top:20px;border-top:1px solid rgba(255,255,255,.1);padding-top:14px}
+    .row{display:flex;justify-content:space-between;margin-bottom:8px;color:#a6bfdc;font-size:.95rem}
+    .row.total{font-size:1.2rem;color:#fff;font-weight:700;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}
+
+    .field{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+    .field label{font-size:.78rem;color:#93b3d8;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+    .field input,.field textarea{padding:12px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.25);color:#dcecff;outline:none;font-family:inherit}
+    .field input:focus,.field textarea:focus{border-color:#00b4ff;box-shadow:0 0 0 3px rgba(0,130,255,.18)}
+
+    .form-actions{display:flex;gap:10px;margin-top:24px}
+    .btn{padding:12px 20px;border-radius:10px;border:none;cursor:pointer;font-weight:700;transition:.2s;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+    .btn-primary{background:linear-gradient(135deg,#00b4ff,#0066ff);color:#fff;flex:1}
+    .btn-primary:hover{transform:translateY(-1px);box-shadow:0 14px 28px rgba(0,130,255,.35)}
+    .btn-secondary{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);color:#d4e6fb;flex:1}
+    .btn-secondary:hover{background:rgba(255,255,255,.1)}
+
+    .alert{padding:12px;border-radius:10px;margin-bottom:16px;font-size:.92rem;display:none}
+    .error{background:rgba(255,0,100,.12);border:1px solid rgba(255,0,100,.28);color:#ff99c2}
+    .success{background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.28);color:#86f2a4}
+    .info{background:rgba(0,212,255,.12);border:1px solid rgba(0,212,255,.28);color:#a8e6ff}
+
+    .loading{display:none;text-align:center}
+    .spinner{width:40px;height:40px;border:4px solid rgba(255,255,255,.15);border-top-color:#00d4ff;border-radius:50%;margin:0 auto 16px;animation:spin .8s linear infinite}
+
+    .thank-you{text-align:center}
+    .thank-you-icon{font-size:4rem;margin-bottom:16px;animation:bounce .6s ease-out}
+    .thank-you h1{font-size:2rem;margin-bottom:8px;color:#fff}
+    .thank-you p{color:#86a7cb;margin-bottom:12px;line-height:1.6}
+    .receipt-item{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:16px;text-align:left;margin-bottom:12px}
+    .receipt-item h3{font-size:.95rem;margin-bottom:4px}
+    .receipt-item p{font-size:.85rem;color:#7f9ebd}
+
+    .privacy-note{background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.2);border-radius:10px;padding:12px;font-size:.85rem;color:#a6c7e0;margin-top:20px;line-height:1.6}
+
+    @media (max-width:768px){
+      .wrap{padding:24px 16px 50px}
+      .card{padding:20px}
+      .steps{gap:8px}
+      .step{width:32px;height:32px;font-size:.85rem}
     }
   </style>
 </head>
@@ -64,49 +90,249 @@
 
   <main class="wrap">
     <div class="top-actions">
-      <a class="btn btn-secondary" href="/">Back to Home</a>
-      <a class="btn btn-secondary" href="/account">My Account</a>
+      <a class="top-link" href="/">← Back to Home</a>
+      <a class="top-link" href="/account">My Account</a>
     </div>
 
-    <section class="hero">
-      <h1>Shopping Cart</h1>
-      <p>Review your basket and continue to secure Stripe checkout.</p>
-    </section>
+    <div class="steps">
+      <div class="step active" id="step1-dot">1</div>
+      <div class="step-separator"></div>
+      <div class="step pending" id="step2-dot">2</div>
+      <div class="step-separator"></div>
+      <div class="step pending" id="step3-dot">3</div>
+      <div class="step-separator"></div>
+      <div class="step pending" id="step4-dot">4</div>
+      <div class="step-separator"></div>
+      <div class="step pending" id="step5-dot">5</div>
+    </div>
 
-    <section class="grid">
-      <div class="card">
-        <h2>Your Basket</h2>
-        <div id="cartItems" class="empty">Your basket is empty. <a href="/products" style="color:#9ed4ff">Browse products</a></div>
-        <div class="summary" id="cartSummary" style="display:none">
-          <div class="row"><span>Subtotal</span><span id="subtotal">€0.00</span></div>
-          <div class="row"><span>Tax</span><span id="tax">€0.00</span></div>
-          <div class="row total"><span>Total</span><span id="total">€0.00</span></div>
+    <div class="card">
+      <!-- STEP 1: Review Cart -->
+      <div class="section active" id="step1">
+        <h2>Review Your Order</h2>
+        <p>Check the items in your basket and proceed when ready.</p>
+        <div id="cartItems"></div>
+        <div class="summary" id="cartSummary"></div>
+        <div class="form-actions">
+    let currentStep = 1;
+    let verificationCode = null;
+    let verifiedEmail = null;
+
+    window.addEventListener('load', async () => {
+      try {
+        const configRes = await fetch(`${API_URL}/config`);
+        const config = await configRes.json();
+        STRIPE_KEY = config.stripePublishableKey;
+        initStripe();
+        displayCart();
+      } catch (err) {
+        showError('Failed to initialize payment system', 1);
+      }
+    });
+
+    function initStripe() {
+      stripe = Stripe(STRIPE_KEY);
+      elements = stripe.elements();
+      cardElement = elements.create('card');
+      cardElement.mount('#card-element');
+      cardElement.on('change', event => {
+        document.getElementById('card-errors').textContent = event.error ? event.error.message : '';
+      });
+    }
+
+    function displayCart() {
+      if (!cart.length) {
+        document.getElementById('cartItems').innerHTML = '<p style="color:#86a7cb;text-align:center;padding:16px">Your basket is empty. <a href="/products" style="color:#00d4ff">Browse products</a></p>';
+        return;
+      }
+
+      let subtotal = 0;
+      document.getElementById('cartItems').innerHTML = cart.map(item => {
+        const price = parseFloat(item.price || 0);
+        subtotal += price;
+        return `<div class="cart-item"><div class="item-name">${item.title}</div><div class="item-price">€${price.toFixed(2)}</div></div>`;
+      }).join('');
+
+      const tax = subtotal * 0.19;
+      const total = subtotal + tax;
+      document.getElementById('cartSummary').innerHTML = `
+        <div class="row"><span>Subtotal</span><span>€${subtotal.toFixed(2)}</span></div>
+        <div class="row"><span>Tax (19%)</span><span>€${tax.toFixed(2)}</span></div>
+        <div class="row total"><span>Total</span><span>€${total.toFixed(2)}</span></div>
+      `;
+      document.getElementById('finalSummary').innerHTML = document.getElementById('cartSummary').innerHTML;
+    }
+
+    function goToStep(num) {
+      if (num === 2 && !cart.length) {
+        showError('Please add items to your basket', 1);
+        return;
+      }
+      if (num === 3) {
+        const firstName = document.getElementById('firstName').value.trim();
+        if (!firstName) {
+          showError('Please enter your first name', 2);
+          return;
+        }
+      }
+      currentStep = num;
+      updateSteps();
+    }
+
+    async function sendVerificationCode() {
+      const email = document.getElementById('email').value.trim();
+      if (!email) {
+        showError('Please enter your email', 3);
+        return;
+      }
+
+      document.getElementById('loadingState').style.display = 'block';
+      try {
+        const res = await fetch(`${API_URL}/send-verification`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+
+        verificationCode = data.code;
+        verifiedEmail = email;
+        document.getElementById('emailDisplay').textContent = email;
+        document.getElementById('loadingState').style.display = 'none';
+        currentStep = 4;
+        updateSteps();
+      } catch (err) {
+        document.getElementById('loadingState').style.display = 'none';
+        showError('Failed to send verification code: ' + err.message, 3);
+      }
+    }
+
+    function verifyCode() {
+      const entered = document.getElementById('verificationCode').value.trim();
+      if (!entered) {
+        showError('Please enter the verification code', 4);
+        return;
+      }
+      if (entered !== String(verificationCode)) {
+        showError('Invalid verification code', 4);
+        return;
+      }
+      currentStep = 5;
+      updateSteps();
+    }
+
+    async function processPayment() {
+      const payBtn = document.getElementById('payBtn');
+      payBtn.disabled = true;
+
+      try {
+        const { token } = await stripe.createToken(cardElement);
+        if (!token) throw new Error('Failed to create payment token');
+
+        document.getElementById('loadingState').style.display = 'block';
+        document.getElementById('step5').style.display = 'none';
+
+        const firstName = document.getElementById('firstName').value.trim();
+        const email = verifiedEmail;
+
+        const res = await fetch(`${API_URL}/checkout`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            firstName,
+            email,
+            cartItems: cart,
+            token: token.id
+          })
+        });
+
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+
+        // Show thank you
+        document.getElementById('loadingState').style.display = 'none';
+        showThankYou(data.orderId, email, cart);
+      } catch (err) {
+        document.getElementById('loadingState').style.display = 'none';
+        document.getElementById('step5').style.display = 'block';
+        payBtn.disabled = false;
+        showError('Payment failed: ' + err.message, 5);
+      }
+    }
+
+    function showThankYou(orderId, email, items) {
+      document.getElementById('stepThankYou').style.display = 'block';
+      document.getElementById('orderId').textContent = orderId;
+      document.getElementById('receiptEmail').textContent = email;
+
+      let subtotal = 0;
+      document.getElementById('purchasedItems').innerHTML = items.map(item => {
+        const price = parseFloat(item.price || 0);
+        subtotal += price;
+        return `<p style="margin:6px 0">• ${item.title} — <strong>€${price.toFixed(2)}</strong></p>`;
+      }).join('');
+
+      const tax = subtotal * 0.19;
+      const total = subtotal + tax;
+      document.getElementById('totalPaid').textContent = `€${total.toFixed(2)}`;
+
+      let countdown = 5;
+      const timer = setInterval(() => {
+        document.getElementById('redirectCountdown').textContent = countdown;
+        countdown--;
+        if (countdown < 0) {
+          clearInterval(timer);
+          localStorage.removeItem('cirkle_cart');
+          window.location.href = '/';
+        }
+      }, 1000);
+    }
+
+    function updateSteps() {
+      const sections = document.querySelectorAll('.section');
+      sections.forEach((s, i) => s.style.display = 'none');
+      document.getElementById(`step${currentStep}`).style.display = 'block';
+
+      for (let i = 1; i <= 5; i++) {
+        const dot = document.getElementById(`step${i}-dot`);
+        if (i === currentStep) {
+          dot.className = 'step active';
+        } else if (i < currentStep) {
+          dot.className = 'step completed';
+        } else {
+          dot.className = 'step pending';
+        }
+      }
+
+      const seps = document.querySelectorAll('.step-separator');
+      seps.forEach((s, i) => {
+        s.className = 'step-separator' + (i < currentStep - 1 ? ' active' : '');
+      });
+    }
+
+    function showError(msg, step) {
+      const el = document.getElementById(`error${step}`);
+      if (el) {
+        el.textContent = msg;
+        el.style.display = 'block';
+      }
+    }   <p style="color:#86a7cb;margin-top:24px;margin-bottom:0">Your products are stored on your account. You can access them anytime from your dashboard.</p>
+
+          <div class="privacy-note">
+            💳 <strong>Privacy:</strong> We do NOT store your credit card details. Payment is processed securely by Stripe. We only store your email address and purchased products on your account.
+          </div>
+
+          <p style="color:#5a7a9a;margin-top:24px;font-size:.95rem">Redirecting to home in <span id="redirectCountdown">5</span> seconds...</p>
         </div>
       </div>
 
-      <div class="card">
-        <h2>Payment Details</h2>
-        <div class="alert error" id="errorMessage"></div>
-
-        <form id="checkoutForm" style="display:none">
-          <div class="field">
-            <label>Email Address</label>
-            <input type="email" id="email" placeholder="you@example.com" required />
-          </div>
-          <div class="field">
-            <label>Card Details</label>
-            <div id="card-element" class="stripe"></div>
-            <div id="card-errors" style="margin-top:8px;color:#ff99c2;font-size:.9em"></div>
-          </div>
-          <button class="btn btn-primary" style="width:100%" type="submit">Continue to Checkout</button>
-        </form>
-
-        <div class="loading" id="loadingState">
-          <div class="spinner"></div>
-          <p style="color:#7ea0c3">Processing payment...</p>
-        </div>
+      <!-- LOADING STATE -->
+      <div class="loading" id="loadingState">
+        <div class="spinner"></div>
+        <p style="color:#7ea0c3">Processing...</p>
       </div>
-    </section>
+    </div>
   </main>
 
   <script>

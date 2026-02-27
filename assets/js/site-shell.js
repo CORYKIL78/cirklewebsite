@@ -112,7 +112,7 @@
             <span>&copy; ' + new Date().getFullYear() + ' Cirkle Development. All rights reserved.</span>\
             <a href="https://sentinel.cirkledevelopment.co.uk" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: linear-gradient(135deg, #6d28d9, #a855f7); border-radius: 20px; color: white; text-decoration: none; font-size: 0.85em; font-weight: 600;" title="Protected by Sentinel Security">🛡️ Sentinel Security</a>\
           </div>\
-          <a href="' + r("admin") + '" class="admin-link" title="Admin Portal">⚙️ Admin</a>\
+          <a href="' + r("admin-products") + '" class="admin-link" title="Admin Portal">⚙️ Admin</a>\
         </div>\
       </div>\
     </footer>';
