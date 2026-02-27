@@ -756,7 +756,7 @@
 <body>
     <!-- Loading Screen -->
     <div class="loading-screen" id="loadingScreen">
-        <div class="loader-logo">📦</div>
+        <div class="loader-logo">CD</div>
         <div class="loader-text">Loading Product Manager...</div>
         <div class="loader-bar">
             <div class="loader-bar-inner"></div>
@@ -767,7 +767,7 @@
     <div class="auth-screen active" id="authScreen">
         <div class="auth-box">
             <div class="auth-header">
-                <div class="auth-logo">🔐</div>
+                <div class="auth-logo">CD</div>
                 <h1>Product Admin</h1>
                 <p>Enter your Discord ID and PIN to continue</p>
             </div>
@@ -798,7 +798,7 @@
                 </div>
 
                 <div class="profile-card">
-                    <div class="profile-avatar">👤</div>
+                    <div class="profile-avatar">ID</div>
                     <div class="profile-name" id="confirmName"></div>
                     <div class="profile-id" id="confirmId"></div>
                 </div>
@@ -819,7 +819,7 @@
     <div class="dashboard" id="dashboard">
         <div class="dashboard-header">
             <div class="dashboard-title">
-                📦 Product Management Dashboard
+                Product Management Dashboard
             </div>
             <div class="user-info">
                 <div class="user-profile">
@@ -833,11 +833,12 @@
         <div class="dashboard-content">
             <!-- Navigation -->
             <div class="dashboard-nav">
-                <button class="nav-btn active" onclick="switchTab('products-add')">📦 Add Product</button>
-                <button class="nav-btn" onclick="switchTab('products-list')">📋 All Products</button>
-                <button class="nav-btn" onclick="switchTab('analytics')">📊 Analytics</button>
-                <button class="nav-btn" onclick="switchTab('blogs-add')">✍️ Add Blog</button>
-                <button class="nav-btn" onclick="switchTab('blogs-list')">📰 All Blogs</button>
+                <button class="nav-btn active" onclick="switchTab('products-add')">Add Product</button>
+                <button class="nav-btn" onclick="switchTab('products-list')">All Products</button>
+                <button class="nav-btn" onclick="switchTab('analytics')">Analytics</button>
+                <button class="nav-btn" onclick="switchTab('marketing')">Marketing</button>
+                <button class="nav-btn" onclick="switchTab('blogs-add')">Add Blog</button>
+                <button class="nav-btn" onclick="switchTab('blogs-list')">All Blogs</button>
             </div>
 
             <!-- Add Product Section -->
@@ -904,7 +905,7 @@
                 </div>
 
                 <div class="actions">
-                    <button type="button" class="btn-primary" onclick="publishProduct()">✨ Publish Product</button>
+                    <button type="button" class="btn-primary" onclick="publishProduct()">Publish Product</button>
                     <button type="button" class="btn-secondary" onclick="resetForm()">Reset</button>
                 </div>
             </div>
@@ -914,8 +915,7 @@
                 <div class="status-message" id="listStatus"></div>
                 <div id="productsList" class="products-grid">
                     <div class="no-products">
-                        <div style="font-size: 3rem; margin-bottom: 16px;">📭</div>
-                        <p>No products yet. Create your first product!</p>
+                        <p>No products yet. Create your first product.</p>
                     </div>
                 </div>
             </div>
@@ -964,7 +964,7 @@
                 </div>
 
                 <div class="actions">
-                    <button type="button" class="btn-primary" onclick="publishBlog()">✨ Publish Blog</button>
+                    <button type="button" class="btn-primary" onclick="publishBlog()">Publish Blog</button>
                     <button type="button" class="btn-secondary" onclick="resetBlogForm()">Reset</button>
                 </div>
             </div>
@@ -974,8 +974,7 @@
                 <div class="status-message" id="blogListStatus"></div>
                 <div id="blogsList" class="products-grid">
                     <div class="no-products">
-                        <div style="font-size: 3rem; margin-bottom: 16px;">📭</div>
-                        <p>No blog posts yet. Create your first blog!</p>
+                        <p>No blog posts yet. Create your first blog.</p>
                     </div>
                 </div>
             </div>
@@ -1018,6 +1017,64 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Marketing Section -->
+            <div id="marketing" class="section">
+                <div class="status-message" id="marketingStatus"></div>
+
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-bottom:18px;">
+                    <div class="stat-card" style="background: linear-gradient(135deg, #1e3c72, #2a5298); padding: 20px; border-radius: 12px; border-left: 4px solid #00b4ff;">
+                        <div style="color:#6cb8ff;font-size:0.85em;margin-bottom:6px;">Total Clients</div>
+                        <div id="marketingTotal" style="font-size:2rem;font-weight:700;color:#fff;">0</div>
+                    </div>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #1e3c72, #2a5298); padding: 20px; border-radius: 12px; border-left: 4px solid #00ff88;">
+                        <div style="color:#6cb8ff;font-size:0.85em;margin-bottom:6px;">Active Subscriptions</div>
+                        <div id="marketingActive" style="font-size:2rem;font-weight:700;color:#fff;">0</div>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group"><label>Business Name</label><input type="text" id="mBusinessName" placeholder="Business name"></div>
+                    <div class="form-group"><label>Discord Server</label><input type="text" id="mDiscordServer" placeholder="https://discord.gg/..." ></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Roblox Community Link</label><input type="text" id="mRobloxCommunity" placeholder="https://www.roblox.com/communities/..." ></div>
+                    <div class="form-group"><label>Business Email</label><input type="email" id="mBusinessEmail" placeholder="team@business.com" ></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Representative Name</label><input type="text" id="mRepName" placeholder="Representative name" ></div>
+                    <div class="form-group"><label>Discord Username</label><input type="text" id="mDiscordUser" placeholder="user#1234" ></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Pricing Plan</label>
+                        <select id="mPricing" style="padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: #0a1428; color: #c8d8ec;">
+                            <option value="Starter">Starter</option>
+                            <option value="Growth">Growth</option>
+                            <option value="Enterprise">Enterprise</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="display:flex;align-items:flex-end;gap:10px;">
+                        <button type="button" class="btn-primary" onclick="createMarketingClient()">Create Client</button>
+                        <button type="button" class="btn-secondary" onclick="seedTestProduct()">Seed Test Product</button>
+                    </div>
+                </div>
+
+                <h3 style="margin-bottom:12px;color:#fff;">Client Accounts</h3>
+                <div id="marketingClientsGrid" class="products-grid">
+                    <div class="no-products"><p>No clients created yet.</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="marketingModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);z-index:9999;align-items:center;justify-content:center;padding:20px;">
+        <div style="width:min(700px,100%);background:#0a1630;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:18px;max-height:80vh;overflow:auto;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <h3 id="marketingModalTitle" style="color:#fff;">Client Details</h3>
+                <button class="btn-secondary" onclick="closeMarketingModal()">Close</button>
+            </div>
+            <pre id="marketingModalBody" style="white-space:pre-wrap;color:#c8d8ec;line-height:1.6;"></pre>
         </div>
     </div>
 
@@ -1034,6 +1091,7 @@
         const API_URL = 'https://cirkle-products-api.marcusray.workers.dev';
         let products = [];
         let blogs = [];
+        let marketingClients = [];
         let currentUser = null;
         let currentEditId = null;
         let currentEditType = null;
@@ -1063,13 +1121,13 @@
             const errorMsg = document.getElementById('errorMsg');
 
             if (!ADMINS[discordId]) {
-                errorMsg.textContent = '❌ Discord ID not found';
+                errorMsg.textContent = 'Discord ID not found';
                 errorMsg.classList.add('show');
                 return;
             }
 
             if (ADMINS[discordId].pin !== pin) {
-                errorMsg.textContent = '❌ Incorrect PIN';
+                errorMsg.textContent = 'Incorrect PIN';
                 errorMsg.classList.add('show');
                 return;
             }
@@ -1097,6 +1155,121 @@
             document.getElementById('headerUserName').textContent = currentUser.name;
             loadProducts();
             loadBlogs();
+            loadMarketingClients();
+        }
+
+        async function loadMarketingClients() {
+            try {
+                const res = await fetch(`${API_URL}/marketing/clients`);
+                const data = await res.json();
+                marketingClients = data.clients || [];
+                renderMarketingClients();
+            } catch (err) {
+                console.error('Failed to load marketing clients:', err);
+            }
+        }
+
+        function renderMarketingClients() {
+            const list = document.getElementById('marketingClientsGrid');
+            const total = document.getElementById('marketingTotal');
+            const active = document.getElementById('marketingActive');
+            if (total) total.textContent = marketingClients.length;
+            if (active) active.textContent = marketingClients.filter(c => c.subscriptionStatus === 'Active').length;
+            if (!list) return;
+
+            if (!marketingClients.length) {
+                list.innerHTML = '<div class="no-products"><p>No clients created yet.</p></div>';
+                return;
+            }
+
+            list.innerHTML = marketingClients.map(c => `
+                <div class="product-card">
+                    <div class="product-img" style="background: linear-gradient(135deg, #1a2f5b, #27467f); color: #d5e9ff; flex-direction: column; gap: 8px;">
+                        <div style="font-size: 1.5rem; font-weight: 700;">${c.businessName.slice(0, 2).toUpperCase()}</div>
+                        <div style="font-size: 0.75rem;">${c.pricing}</div>
+                    </div>
+                    <div class="product-info">
+                        <div class="product-title">${c.businessName}</div>
+                        <div style="font-size:0.82rem;color:#6f95bd;margin-bottom:10px;">${c.businessEmail}</div>
+                        <div class="product-actions">
+                            <button class="edit" onclick="openMarketingModal('${c.id}')">Details</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function createMarketingClient() {
+            const payload = {
+                businessName: document.getElementById('mBusinessName').value.trim(),
+                discordServer: document.getElementById('mDiscordServer').value.trim(),
+                robloxCommunityLink: document.getElementById('mRobloxCommunity').value.trim(),
+                businessEmail: document.getElementById('mBusinessEmail').value.trim(),
+                representativeName: document.getElementById('mRepName').value.trim(),
+                discordUsername: document.getElementById('mDiscordUser').value.trim(),
+                pricing: document.getElementById('mPricing').value
+            };
+
+            const missing = Object.entries(payload).filter(([_, value]) => !value).map(([key]) => key);
+            if (missing.length) {
+                showStatus('marketingStatus', `Missing fields: ${missing.join(', ')}`, 'error');
+                return;
+            }
+
+            showStatus('marketingStatus', 'Creating client...', 'loading');
+            try {
+                const res = await fetch(`${API_URL}/marketing/clients`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Failed to create client');
+
+                showStatus('marketingStatus', 'Client created successfully', 'success');
+                await loadMarketingClients();
+                ['mBusinessName','mDiscordServer','mRobloxCommunity','mBusinessEmail','mRepName','mDiscordUser'].forEach(id => {
+                    document.getElementById(id).value = '';
+                });
+            } catch (err) {
+                showStatus('marketingStatus', err.message, 'error');
+            }
+        }
+
+        function openMarketingModal(clientId) {
+            const client = marketingClients.find(c => c.id === clientId);
+            if (!client) return;
+            document.getElementById('marketingModalTitle').textContent = client.businessName;
+            document.getElementById('marketingModalBody').textContent = [
+                `Business Name: ${client.businessName}`,
+                `Business Email: ${client.businessEmail}`,
+                `Representative Name: ${client.representativeName}`,
+                `Discord Username: ${client.discordUsername}`,
+                `Discord Server: ${client.discordServer}`,
+                `Roblox Community Link: ${client.robloxCommunityLink}`,
+                `Pricing: ${client.pricing}`,
+                `Subscription Status: ${client.subscriptionStatus}`,
+                `License Key: ${client.key}`,
+                `Created: ${new Date(client.createdAt).toLocaleString()}`
+            ].join('\n');
+            document.getElementById('marketingModal').style.display = 'flex';
+        }
+
+        function closeMarketingModal() {
+            document.getElementById('marketingModal').style.display = 'none';
+        }
+
+        async function seedTestProduct() {
+            showStatus('marketingStatus', 'Seeding test product...', 'loading');
+            try {
+                const res = await fetch(`${API_URL}/admin/seed-test-product`, { method: 'POST' });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Failed to seed test product');
+                showStatus('marketingStatus', 'Stripe test product ready', 'success');
+                loadProducts();
+            } catch (err) {
+                showStatus('marketingStatus', err.message, 'error');
+            }
         }
 
         async function loadProducts() {
@@ -1113,7 +1286,7 @@
         function renderProductsList() {
             const list = document.getElementById('productsList');
             if (!products.length) {
-                list.innerHTML = '<div class="no-products"><div style="font-size: 3rem; margin-bottom: 16px;">📭</div><p>No products yet. Create your first product!</p></div>';
+                list.innerHTML = '<div class="no-products"><p>No products yet. Create your first product.</p></div>';
                 return;
             }
             
@@ -1146,6 +1319,8 @@
                 loadBlogs();
             } else if (tab === 'analytics') {
                 loadAnalytics();
+            } else if (tab === 'marketing') {
+                loadMarketingClients();
             }
         }
 
@@ -1190,7 +1365,7 @@
                 const file = input.files[0];
                 const size = (file.size / 1024 / 1024).toFixed(2); // MB
                 preview.classList.remove('empty');
-                preview.innerHTML = `📄 ${file.name}<br><small>${size} MB</small>`;
+                preview.innerHTML = `${file.name}<br><small>${size} MB</small>`;
             }
         }
 
@@ -1203,11 +1378,11 @@
             const productFile = document.getElementById('productFile').files[0];
 
             if (!title || !price || !description || !coverImg || !bannerImg) {
-                showStatus('addStatus', '❌ All fields required (Title, Price, Description, Cover Image, Banner Image)', 'error');
+                showStatus('addStatus', 'All fields required (Title, Price, Description, Cover Image, Banner Image)', 'error');
                 return;
             }
 
-            showStatus('addStatus', '⏳ Publishing...', 'loading');
+            showStatus('addStatus', 'Publishing...', 'loading');
 
             try {
                 const coverBase64 = await fileToBase64(coverImg);
@@ -1218,7 +1393,7 @@
                 if (productFile) {
                     // Check file size (KV has ~1MB practical limit per value for large requests)
                     if (productFile.size > 5 * 1024 * 1024) { // 5MB limit
-                        showStatus('addStatus', '❌ Product file too large (max 5MB). For larger files, upload to external storage and paste link.', 'error');
+                        showStatus('addStatus', 'Product file too large (max 5MB). For larger files, upload to external storage and paste link.', 'error');
                         return;
                     }
                     
@@ -1256,13 +1431,13 @@
 
                 if (!res.ok) throw new Error('Failed to save');
 
-                showStatus('addStatus', '✅ Product published!', 'success');
+                showStatus('addStatus', 'Product published successfully', 'success');
                 setTimeout(() => {
                     resetForm();
                     switchTab('products-list');
                 }, 1000);
             } catch (err) {
-                showStatus('addStatus', `❌ Error: ${err.message}`, 'error');
+                showStatus('addStatus', `Error: ${err.message}`, 'error');
             }
         }
 
@@ -1322,9 +1497,9 @@
                 const res = await fetch(`${API_URL}/products/${id}`, { method: 'DELETE' });
                 if (!res.ok) throw new Error('Failed to delete');
                 loadProducts();
-                showStatus('listStatus', '✅ Product deleted', 'success');
+                showStatus('listStatus', 'Product deleted', 'success');
             } catch (err) {
-                showStatus('listStatus', '❌ Failed to delete', 'error');
+                showStatus('listStatus', 'Failed to delete', 'error');
             }
         }
 
@@ -1364,14 +1539,14 @@
         function renderBlogsList() {
             const list = document.getElementById('blogsList');
             if (!blogs.length) {
-                list.innerHTML = '<div class="no-products"><div style="font-size: 3rem; margin-bottom: 16px;">📭</div><p>No blog posts yet. Create your first blog!</p></div>';
+                list.innerHTML = '<div class="no-products"><p>No blog posts yet. Create your first blog.</p></div>';
                 return;
             }
 
             list.innerHTML = blogs.map(b => `
                 <div class="product-card">
                     <div class="product-img" style="background: linear-gradient(135deg, #1a0a28, #2d0a40); color: #6cb8ff; flex-direction: column; gap: 8px;">
-                        <div style="font-size: 2rem;">📝</div>
+                        <div style="font-size: 2rem;">BL</div>
                         <div style="font-size: 0.75rem; text-align: center;">${b.category}</div>
                     </div>
                     <div class="product-info">
@@ -1478,11 +1653,11 @@
             const content = document.getElementById('blogEditor').value.trim();
 
             if (!title || !category || !date || !content) {
-                showStatus('blogAddStatus', '❌ All fields required', 'error');
+                showStatus('blogAddStatus', 'All fields required', 'error');
                 return;
             }
 
-            showStatus('blogAddStatus', '⏳ Publishing blog...', 'loading');
+            showStatus('blogAddStatus', 'Publishing blog...', 'loading');
 
             try {
                 const blog = {
@@ -1505,13 +1680,13 @@
 
                 localStorage.setItem(BLOGS_STORAGE_KEY, JSON.stringify(blogs));
 
-                showStatus('blogAddStatus', '✅ Blog published!', 'success');
+                showStatus('blogAddStatus', 'Blog published successfully', 'success');
                 setTimeout(() => {
                     resetBlogForm();
                     switchTab('blogs-list');
                 }, 1000);
             } catch (err) {
-                showStatus('blogAddStatus', `❌ Error: ${err.message}`, 'error');
+                showStatus('blogAddStatus', `Error: ${err.message}`, 'error');
             }
         }
 
@@ -1548,10 +1723,10 @@
                     blogs.splice(index, 1);
                     localStorage.setItem(BLOGS_STORAGE_KEY, JSON.stringify(blogs));
                     loadBlogs();
-                    showStatus('blogListStatus', '✅ Blog deleted', 'success');
+                    showStatus('blogListStatus', 'Blog deleted', 'success');
                 }
             } catch (err) {
-                showStatus('blogListStatus', '❌ Failed to delete', 'error');
+                showStatus('blogListStatus', 'Failed to delete', 'error');
             }
         }
     </script>

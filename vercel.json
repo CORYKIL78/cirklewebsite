@@ -71,6 +71,10 @@
       "destination": "/checkout-success.html"
     },
     {
+      "source": "/marketing-clients",
+      "destination": "/marketing-clients.html"
+    },
+    {
       "source": "/admin",
       "destination": "/admin-products.html"
     },

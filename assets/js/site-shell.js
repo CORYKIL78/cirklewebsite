@@ -51,7 +51,7 @@
               </div>\
             </div>\
           </div>\
-          <a class="btn btn-primary btn-sm nav-cta" href="' + r("admin/index") + '">Client Area</a>\
+          <a class="btn btn-primary btn-sm nav-cta" href="https://my.cirkledevelopment.co.uk" target="_blank" rel="noopener">MyCirkle Login</a>\
           <div class="nav-actions">\
             <a class="nav-icon-btn" href="' + r("account") + '" title="Account" aria-label="Account">\
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>\
@@ -87,6 +87,7 @@
           </div>\
           <div class="footer-col">\
             <h4>MyCirkle</h4>\
+            <a href="' + r("marketing-clients") + '">Marketing Clients</a>\
             <a href="' + r("legal/privacy-policy") + '">Privacy Policy</a>\
             <a href="' + r("legal/terms-of-service") + '">Terms of Service</a>\
           </div>\

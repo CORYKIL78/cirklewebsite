@@ -182,6 +182,146 @@ export default {
         return json(analytics, corsHeaders);
       }
 
+      // ==================== MARKETING CLIENTS ====================
+
+      // GET /marketing/clients - List marketing clients
+      if (method === 'GET' && path === '/marketing/clients') {
+        const data = await env.PRODUCTS_KV.get('marketing_clients_list');
+        const clients = data ? JSON.parse(data) : [];
+        clients.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        return json({ clients }, corsHeaders);
+      }
+
+      // POST /marketing/clients - Create a marketing client
+      if (method === 'POST' && path === '/marketing/clients') {
+        const body = await request.json();
+        const required = [
+          'businessName',
+          'discordServer',
+          'robloxCommunityLink',
+          'businessEmail',
+          'representativeName',
+          'discordUsername',
+          'pricing'
+        ];
+
+        const missing = required.filter(key => !body[key]);
+        if (missing.length) {
+          return json({ error: `Missing required fields: ${missing.join(', ')}` }, corsHeaders, 400);
+        }
+
+        const data = await env.PRODUCTS_KV.get('marketing_clients_list');
+        const clients = data ? JSON.parse(data) : [];
+
+        const exists = clients.find(c => c.businessEmail.toLowerCase() === String(body.businessEmail).toLowerCase());
+        if (exists) {
+          return json({ error: 'A client with this business email already exists' }, corsHeaders, 409);
+        }
+
+        const now = new Date().toISOString();
+        const client = {
+          id: `mkt_${Date.now()}`,
+          businessName: String(body.businessName).trim(),
+          discordServer: String(body.discordServer).trim(),
+          robloxCommunityLink: String(body.robloxCommunityLink).trim(),
+          businessEmail: String(body.businessEmail).trim().toLowerCase(),
+          representativeName: String(body.representativeName).trim(),
+          discordUsername: String(body.discordUsername).trim(),
+          pricing: String(body.pricing).trim(),
+          key: generateMarketingKey(),
+          subscriptionStatus: 'Active',
+          totalAdsSent: 0,
+          advertisement: body.advertisement ? String(body.advertisement) : 'Your advertisement copy will appear here.',
+          createdAt: now,
+          updatedAt: now
+        };
+
+        clients.push(client);
+        await env.PRODUCTS_KV.put('marketing_clients_list', JSON.stringify(clients));
+
+        return json({ success: true, client }, corsHeaders);
+      }
+
+      // POST /marketing/auth - Login client with email and key
+      if (method === 'POST' && path === '/marketing/auth') {
+        const { email, key } = await request.json();
+
+        if (!email || !key) {
+          return json({ error: 'Email and key are required' }, corsHeaders, 400);
+        }
+
+        const data = await env.PRODUCTS_KV.get('marketing_clients_list');
+        const clients = data ? JSON.parse(data) : [];
+
+        const client = clients.find(c =>
+          c.businessEmail.toLowerCase() === String(email).toLowerCase() &&
+          c.key === String(key).trim()
+        );
+
+        if (!client) {
+          return json({ error: 'Invalid email or key' }, corsHeaders, 401);
+        }
+
+        return json({ success: true, client }, corsHeaders);
+      }
+
+      // PUT /marketing/clients/:id/advertisement - Update client advertisement text
+      if (method === 'PUT' && path.match(/^\/marketing\/clients\/[^/]+\/advertisement$/)) {
+        const clientId = path.split('/')[3];
+        const { advertisement } = await request.json();
+
+        if (!advertisement || !String(advertisement).trim()) {
+          return json({ error: 'Advertisement text is required' }, corsHeaders, 400);
+        }
+
+        const data = await env.PRODUCTS_KV.get('marketing_clients_list');
+        const clients = data ? JSON.parse(data) : [];
+        const index = clients.findIndex(c => c.id === clientId);
+
+        if (index === -1) {
+          return json({ error: 'Client not found' }, corsHeaders, 404);
+        }
+
+        clients[index].advertisement = String(advertisement).trim();
+        clients[index].updatedAt = new Date().toISOString();
+        await env.PRODUCTS_KV.put('marketing_clients_list', JSON.stringify(clients));
+
+        return json({ success: true, client: clients[index] }, corsHeaders);
+      }
+
+      // POST /admin/seed-test-product - Seed one Stripe test product
+      if (method === 'POST' && path === '/admin/seed-test-product') {
+        const data = await env.PRODUCTS_KV.get('products_list');
+        const products = data ? JSON.parse(data) : [];
+
+        const existing = products.find(p => p.id === 'test_stripe_product' || p.title === 'Stripe Test Product');
+        if (existing) {
+          return json({ success: true, product: existing, message: 'Test product already exists' }, corsHeaders);
+        }
+
+        const testProduct = {
+          id: 'test_stripe_product',
+          title: 'Stripe Test Product',
+          price: 4.99,
+          currency: 'EUR',
+          description: 'Test payment product for checkout validation.',
+          coverImage: '',
+          bannerImage: '',
+          productFile: null,
+          createdAt: new Date().toISOString(),
+          views: 0,
+          clicks: 0,
+          purchases: 0,
+          revenue: 0,
+          downloads: 0
+        };
+
+        products.push(testProduct);
+        await env.PRODUCTS_KV.put('products_list', JSON.stringify(products));
+
+        return json({ success: true, product: testProduct }, corsHeaders);
+      }
+
       // ==================== STRIPE CHECKOUT ====================
 
       // POST /checkout - Create Stripe checkout session
@@ -350,6 +490,11 @@ export default {
 // Helper: JSON response
 function json(data, headers, status = 200) {
   return new Response(JSON.stringify(data), { status, headers });
+}
+
+function generateMarketingKey() {
+  const digits = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+  return `CD_M${digits}`;
 }
 
 // Helper: Call Stripe REST API
