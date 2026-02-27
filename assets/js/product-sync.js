@@ -17,6 +17,8 @@
       description: String(p.description || p.short_description || p.body || "").replace(/<[^>]*>/g, "").trim(),
       price: price,
       image: String(p.coverImage || p.cover_image || p.image || p.image_url || p.thumbnail || "").trim(),
+      status: String(p.status || "active").trim(),
+      inventoryCount: typeof p.inventoryCount === "number" ? p.inventoryCount : null,
       checkoutUrl: "",
       sales: p.sales_count || p.sales || 0,
       currency: p.currency || "EUR",
@@ -60,6 +62,15 @@
     }
   }
 
+  function track(productId, event) {
+    if (!productId || !event) return;
+    fetch(API_URL + "/analytics/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ productId: String(productId), event: String(event) })
+    }).catch(function () {});
+  }
+
   function renderGrid(containerId, products, limit) {
     var el = document.getElementById(containerId);
     if (!el) return;
@@ -99,6 +110,10 @@
       '</article>';
     }).join("");
 
+    list.forEach(function (p) {
+      track(p.id, "view");
+    });
+
     function parsePriceValue(product) {
       if (typeof product.rawPrice === "number" && !isNaN(product.rawPrice)) return product.rawPrice;
       if (typeof product.price === "string") {
@@ -113,6 +128,7 @@
         var productId = decodeURIComponent(btn.getAttribute("data-product-id") || "");
         var product = list.find(function (item) { return String(item.id) === String(productId); });
         if (!product) return;
+        track(product.id, "click");
 
         var cart = [];
         try {
@@ -158,6 +174,7 @@
       var cache = getCache();
       var product = cache.products.find(function(p) { return String(p.id) === String(productId); });
       if (!product) return;
+      track(product.id, "click");
       
       var modal = document.getElementById('productDetailModal') || createProductModal();
       modal.querySelector('#modalProductTitle').textContent = product.title;

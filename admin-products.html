@@ -313,14 +313,12 @@
       document.getElementById(`tab-${tab}`).classList.add('active');
       if (btn) btn.classList.add('active');
 
-      if (loadedTabs.has(tab)) return;
-      loadedTabs.add(tab);
-
-      if (tab === 'products') loadProducts();
-      if (tab === 'analytics') loadAnalytics();
-      if (tab === 'customers') loadCustomers();
-      if (tab === 'blogs') loadBlogs();
-      if (tab === 'marketing') loadMarketingClients();
+      if (!loadedTabs.has(tab)) loadedTabs.add(tab);
+      if (tab === 'products') return loadProducts();
+      if (tab === 'analytics') return loadAnalytics();
+      if (tab === 'customers') return loadCustomers();
+      if (tab === 'blogs') return loadBlogs();
+      if (tab === 'marketing') return loadMarketingClients();
     }
 
     async function loadProducts() {
@@ -333,7 +331,10 @@
       }
       list.innerHTML = products.map(p => `
         <div class="row">
-          <div><h3>${p.title}</h3><p>€${Number(p.price || 0).toFixed(2)}</p></div>
+          <div>
+            <h3>${p.title}</h3>
+            <p>€${Number(p.price || 0).toFixed(2)} · Status: ${p.status || 'active'}${p.status === 'limited-copies' ? ` · ${Number(p.inventoryCount || 0)} copies left` : ''} · Purchases: ${Number(p.purchases || 0)}</p>
+          </div>
           <div class="actions">
             <button class="btn btn-secondary btn-sm" onclick="editProduct('${p.id}')">Edit</button>
             <button class="btn btn-danger btn-sm" onclick="deleteProduct('${p.id}')">Delete</button>

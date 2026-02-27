@@ -608,6 +608,39 @@ async function sendProductDeliveryEmail(env, { email, firstName, products, sourc
   });
 
   const result = await response.json();
+  if (!response.ok && attachments.length) {
+    const fallbackResponse = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        from: 'Invoice from Cirkle <invoices.finance@departments.cirkledevelopment.co.uk>',
+        to: email,
+        reply_to: 'info@cirkledevelopment.co.uk',
+        subject: 'Your Products are ready! (Files will be resent)',
+        html,
+        text: `Hello ${firstName || 'Customer'}, your payment is confirmed. We are resending your file attachments shortly.`,
+        attachments: []
+      })
+    });
+
+    const fallbackResult = await fallbackResponse.json();
+    if (!fallbackResponse.ok) {
+      return { success: false, source: sourceLabel, error: result, fallbackError: fallbackResult };
+    }
+
+    return {
+      success: true,
+      source: sourceLabel,
+      email,
+      attachmentsCount: 0,
+      id: fallbackResult.id || null,
+      fallbackUsed: true
+    };
+  }
+
   if (!response.ok) {
     return { success: false, source: sourceLabel, error: result };
   }
@@ -811,7 +844,8 @@ async function fulfillCheckoutSession(env, sessionId, providedSession = null) {
   const fulfillmentKey = `fulfillment_${sessionId}`;
   const already = await env.TRANSACTIONS_KV.get(fulfillmentKey);
   if (already) {
-    return { success: true, alreadyFulfilled: true, sessionId };
+    const prior = safeJsonParseObject(already, {});
+    return { success: true, alreadyFulfilled: true, sessionId, emailSent: prior.emailSent !== false };
   }
 
   const session = providedSession || await stripeAPI(env, 'GET', `/v1/checkout/sessions/${sessionId}`);
@@ -875,6 +909,12 @@ async function fulfillCheckoutSession(env, sessionId, providedSession = null) {
   }
   await putProducts(env, products);
 
+  await env.TRANSACTIONS_KV.put(
+    fulfillmentKey,
+    JSON.stringify({ at: new Date().toISOString(), email, emailSent: false }),
+    { expirationTtl: 60 * 60 * 24 * 365 }
+  );
+
   const emailResult = await sendProductDeliveryEmail(env, {
     email,
     firstName,
@@ -883,10 +923,21 @@ async function fulfillCheckoutSession(env, sessionId, providedSession = null) {
   });
 
   if (!emailResult.success) {
-    return { success: false, error: 'Payment captured but product email failed', details: emailResult };
+    return {
+      success: true,
+      alreadyFulfilled: false,
+      sessionId,
+      emailSent: false,
+      error: 'Payment captured but product email failed',
+      details: emailResult
+    };
   }
 
-  await env.TRANSACTIONS_KV.put(fulfillmentKey, JSON.stringify({ at: new Date().toISOString(), email }), { expirationTtl: 60 * 60 * 24 * 365 });
+  await env.TRANSACTIONS_KV.put(
+    fulfillmentKey,
+    JSON.stringify({ at: new Date().toISOString(), email, emailSent: true, emailId: emailResult.id || null }),
+    { expirationTtl: 60 * 60 * 24 * 365 }
+  );
   return { success: true, alreadyFulfilled: false, sessionId, emailSent: true };
 }
 
@@ -935,6 +986,16 @@ function safeJsonParse(value, fallback) {
     if (!value) return fallback;
     const parsed = JSON.parse(value);
     return Array.isArray(parsed) ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function safeJsonParseObject(value, fallback) {
+  try {
+    if (!value) return fallback;
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : fallback;
   } catch {
     return fallback;
   }

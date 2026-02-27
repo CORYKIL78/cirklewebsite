@@ -146,7 +146,6 @@
         <div class="form-actions">
           <button class="btn btn-secondary" onclick="goToStep(4)">Back</button>
           <button class="btn btn-primary" id="payBtn" onclick="processPayment()">Continue to Stripe Checkout</button>
-          <button class="btn btn-secondary" id="testBtn" onclick="testModeSkip()" style="background: rgba(255,165,0,.2); border: 1px solid rgba(255,165,0,.5); color: #ffb366; margin-top: 12px; width: 100%;">⚠️ TEST MODE: Skip to Success</button>
         </div>
       </section>
 
@@ -317,37 +316,6 @@
       }
     }
 
-    function testModeSkip() {
-      const firstName = document.getElementById('firstName').value.trim() || 'Test User';
-      const testSessionId = 'cs_test_' + Date.now() + '_' + Math.random().toString(36).substring(2, 15);
-      
-      document.getElementById('loadingText').textContent = 'TEST MODE: Creating session...';
-      document.getElementById('loadingState').style.display = 'block';
-      
-      fetch(`${API_URL}/checkout`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          firstName,
-          email: verifiedEmail,
-          cartItems: cart,
-          verificationToken: verifiedToken
-        })
-      }).then(res => res.json())
-        .then(data => {
-          if (data.sessionId) {
-            // Use the real session from creation, but mark it as test
-            window.location.href = `/checkout-success?session_id=${data.sessionId}`;
-          } else {
-            document.getElementById('loadingState').style.display = 'none';
-            showError('Failed to create test session', 5);
-          }
-        })
-        .catch(err => {
-          document.getElementById('loadingState').style.display = 'none';
-          showError('Test mode error: ' + err.message, 5);
-        });
-    }
   </script>
 </body>
 </html>
