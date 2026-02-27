@@ -1,12 +1,13 @@
 # Cloudflare Pages routing for clean URLs
 # Redirect /page to /page.html
 
+/admin /admin-products.html 200
+/admin/* /admin-products.html 200
 /index / 200
 /products /products.html 200
 /checkout /checkout.html 200
 /account /account.html 200
 /checkout-success /checkout-success.html 200
-/admin /admin-products.html 200
 
-# Fallback
+# Fallback for SPA
 /* /index.html 200
