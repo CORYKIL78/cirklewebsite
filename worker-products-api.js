@@ -520,6 +520,8 @@ export default {
         return json({ email, purchases: customer ? customer.products : [] }, corsHeaders);
       }
 
+      // Let Cloudflare handle static files via [site] configuration
+      // Return 404 only for actual API requests that weren't matched
       return json({ error: 'Not found' }, corsHeaders, 404);
     } catch (err) {
       console.error(err);

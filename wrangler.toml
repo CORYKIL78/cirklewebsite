@@ -2,6 +2,9 @@ name = "cirkle-products-api"
 main = "worker-products-api.js"
 compatibility_date = "2024-02-26"
 
+# API Worker for e-commerce backend
+# Static files should be deployed via Cloudflare Pages: wrangler pages deploy
+
 # KV Namespace Bindings
 [[kv_namespaces]]
 binding = "PRODUCTS_KV"
