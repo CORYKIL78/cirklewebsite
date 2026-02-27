@@ -21,6 +21,7 @@ id = "a35ef17e97ff4b1da8fadb22e2be51c4"
 # Environment Variables (use wrangler secret put for sensitive values)
 [vars]
 STRIPE_PUBLISHABLE_KEY = "pk_live_51T5UxWCkfKqExhEwqj08RDZrPRyn36Ov1lphI6Ocy8Prz7kfKeJkK7ICjvGrNxE0rOi4ZTwKW3VS3qyjrAD9IYYH00jdUhogYe"
+SHOP_URL = "https://cirklewebsite.vercel.app"
 
 # IMPORTANT: Set these secrets with:
 # wrangler secret put STRIPE_SECRET_KEY

@@ -354,20 +354,8 @@ export default {
           return json({ error: stripeResponse.error.message }, corsHeaders, 400);
         }
 
-        const totalPrice = selectedProducts.reduce((sum, product) => sum + Number(product.price || 0), 0);
-        await upsertCustomer(env, {
-          firstName,
-          email,
-          products: selectedProducts.map(product => ({
-            id: product.id,
-            title: product.title,
-            description: product.description || '',
-            coverImage: product.coverImage || '',
-            price: Number(product.price || 0)
-          })),
-          purchaseDate: new Date().toISOString(),
-          totalPrice
-        });
+        // Don't create customer record yet - only create after successful payment in fulfillment
+        // This prevents showing purchases for unpaid/abandoned checkouts
 
         return json({ sessionId: stripeResponse.id, url: stripeResponse.url }, corsHeaders);
       }
