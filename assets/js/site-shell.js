@@ -53,8 +53,13 @@
           </div>\
           <a class="btn btn-primary btn-sm nav-cta" href="' + r("admin/index") + '">Client Area</a>\
           <div class="nav-actions">\
-            <a class="nav-icon-btn" href="' + r("account") + '" title="Account" aria-label="Account">👤</a>\
-            <button class="nav-icon-btn" id="cartToggle" title="Shopping cart" aria-label="Shopping cart" type="button">🛒<span class="cart-badge" id="cartCount">0</span></button>\
+            <a class="nav-icon-btn" href="' + r("account") + '" title="Account" aria-label="Account">\
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>\
+            </a>\
+            <button class="nav-icon-btn" id="cartToggle" title="Shopping cart" aria-label="Shopping cart" type="button">\
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.2 10.2a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 7H6"/></svg>\
+              <span class="cart-badge" id="cartCount">0</span>\
+            </button>\
             <div class="cart-popup" id="cartPopup" aria-hidden="true">\
               <div class="cart-popup-title">Your Basket</div>\
               <div class="cart-popup-items" id="cartPreviewItems"></div>\
