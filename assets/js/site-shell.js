@@ -1,0 +1,199 @@
+/* ============================================================
+   SITE SHELL — Injects header, footer, animations, scroll fx
+   Loaded on every public page
+   ============================================================ */
+(function () {
+  "use strict";
+
+  /* --- Helpers --- */
+  var depth = location.pathname.replace(/^\//, "").split("/").filter(Boolean).length;
+  var prefix = depth <= 1 ? "" : "../".repeat(depth - 1);
+  function r(p) { return prefix + p; }
+
+  var chevron = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l4 4 4-4"/></svg>';
+
+  /* --- Header --- */
+  var headerEl = document.getElementById("site-header");
+  if (headerEl) {
+    headerEl.innerHTML = '\
+    <header class="site-header" id="mainHeader">\
+      <div class="container">\
+        <nav class="nav-inner">\
+          <a class="nav-brand" href="' + r("index.html") + '">\
+            <span class="logo-icon">CD</span> Cirkle Development\
+          </a>\
+          <div class="nav-links" id="navLinks">\
+            <a href="' + r("index.html") + '">Home</a>\
+            <div class="nav-dropdown">\
+              <button>Resources ' + chevron + '</button>\
+              <div class="dropdown-panel">\
+                <a href="' + r("resources/cirkleos.html") + '"><span class="dd-icon">🖥️</span> CirkleOS</a>\
+                <a href="' + r("resources/blogs.html") + '"><span class="dd-icon">📝</span> Blogs</a>\
+                <a href="' + r("resources/pal-series.html") + '"><span class="dd-icon">🤝</span> Pal Series</a>\
+                <a href="https://www.roblox.com/games/132122804601498/CD-Product-Hub" target="_blank" rel="noopener"><span class="dd-icon">📦</span> Product Hub</a>\
+                <a href="' + r("resources/sentinel-systems.html") + '"><span class="dd-icon">🛡️</span> Sentinel Security</a>\
+              </div>\
+            </div>\
+            <div class="nav-dropdown">\
+              <button>Our Products ' + chevron + '</button>\
+              <div class="dropdown-panel">\
+                <a href="' + r("products.html") + '"><span class="dd-icon">🛒</span> All Products</a>\
+                <a href="' + r("products.html") + '#featured"><span class="dd-icon">⭐</span> Featured</a>\
+              </div>\
+            </div>\
+            <div class="nav-dropdown">\
+              <button>Corporate ' + chevron + '</button>\
+              <div class="dropdown-panel">\
+                <a href="' + r("about-us.html") + '"><span class="dd-icon">🏢</span> About Us</a>\
+                <a href="https://allcareers.cirkledevelopment.co.uk/#company/Cirkle%20Development" target="_blank" rel="noopener"><span class="dd-icon">💼</span> Careers</a>\
+                <a href="' + r("contact.html") + '"><span class="dd-icon">✉️</span> Contact</a>\
+                <a href="' + r("szimon-ai.html") + '"><span class="dd-icon">🤖</span> Szimon AI</a>\
+              </div>\
+            </div>\
+          </div>\
+          <a class="btn btn-primary btn-sm nav-cta" href="' + r("admin/index.html") + '">Client Area</a>\
+          <button class="mobile-toggle" id="mobileToggle" aria-label="Menu">\
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>\
+          </button>\
+        </nav>\
+      </div>\
+    </header>';
+  }
+
+  /* --- Footer --- */
+  var footerEl = document.getElementById("site-footer");
+  if (footerEl) {
+    footerEl.innerHTML = '\
+    <footer class="site-footer">\
+      <div class="container">\
+        <div class="footer-grid">\
+          <div>\
+            <div class="footer-brand"><span class="logo-icon">CD</span> Cirkle Development</div>\
+            <p class="footer-about">Building immersive Roblox experiences, game systems, and developer tools for creators worldwide.</p>\
+          </div>\
+          <div class="footer-col">\
+            <h4>MyCirkle</h4>\
+            <a href="' + r("legal/privacy-policy.html") + '">Privacy Policy</a>\
+            <a href="' + r("legal/terms-of-service.html") + '">Terms of Service</a>\
+          </div>\
+          <div class="footer-col">\
+            <h4>Company</h4>\
+            <a href="https://allcareers.cirkledevelopment.co.uk/#company/Cirkle%20Development" target="_blank" rel="noopener">Careers</a>\
+            <a href="' + r("contact.html") + '">Contact</a>\
+          </div>\
+          <div class="footer-col">\
+            <h4>Products</h4>\
+            <a href="' + r("products.html") + '">Product Store</a>\
+            <a href="https://www.roblox.com/games/132122804601498/CD-Product-Hub" target="_blank" rel="noopener">Product Hub</a>\
+          </div>\
+          <div class="footer-col">\
+            <h4>About</h4>\
+            <a href="' + r("about-us.html") + '">About Us</a>\
+            <a href="' + r("szimon-ai.html") + '">Szimon AI</a>\
+          </div>\
+        </div>\
+        <div class="footer-bottom">\
+          <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">\
+            <span>&copy; ' + new Date().getFullYear() + ' Cirkle Development. All rights reserved.</span>\
+            <a href="https://sentinel.cirkledevelopment.co.uk" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: linear-gradient(135deg, #6d28d9, #a855f7); border-radius: 20px; color: white; text-decoration: none; font-size: 0.85em; font-weight: 600;" title="Protected by Sentinel Security">🛡️ Sentinel Security</a>\
+          </div>\
+          <a href="' + r("admin-products.html") + '" class="admin-link" title="Admin Portal">⚙️ Admin</a>\
+        </div>\
+      </div>\
+    </footer>';
+  }
+
+  /* --- Scroll: header background --- */
+  var header = document.getElementById("mainHeader");
+  if (header) {
+    window.addEventListener("scroll", function () {
+      header.classList.toggle("scrolled", window.scrollY > 40);
+    }, { passive: true });
+    header.classList.toggle("scrolled", window.scrollY > 40);
+  }
+
+  /* --- Mobile toggle --- */
+  var toggleBtn = document.getElementById("mobileToggle");
+  var navLinks = document.getElementById("navLinks");
+  if (toggleBtn && navLinks) {
+    toggleBtn.addEventListener("click", function () {
+      navLinks.classList.toggle("mobile-open");
+    });
+  }
+
+  /* --- Scroll reveal --- */
+  var reveals = document.querySelectorAll(".reveal");
+  if (reveals.length) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add("visible"); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.15 });
+    reveals.forEach(function (el) { io.observe(el); });
+  }
+
+  /* --- Counter animation --- */
+  document.querySelectorAll("[data-count]").forEach(function (el) {
+    var target = parseInt(el.getAttribute("data-count"), 10);
+    var io2 = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          animateCounter(el, target);
+          io2.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.5 });
+    io2.observe(el);
+  });
+
+  function animateCounter(el, target) {
+    var start = 0;
+    var duration = 1500;
+    var startTime = null;
+    function step(ts) {
+      if (!startTime) startTime = ts;
+      var progress = Math.min((ts - startTime) / duration, 1);
+      var eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = Math.floor(eased * target).toLocaleString();
+      if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* ========================================
+     ANALYTICS TRACKER — page views, country
+     ======================================== */
+  (function trackView() {
+    var AK = "cirkle_analytics_v2";
+    try {
+      var data = JSON.parse(localStorage.getItem(AK) || "null") || { totalViews: 0, dailyViews: {}, pages: {}, countries: {} };
+      var today = new Date().toISOString().split("T")[0];
+      var page = location.pathname.replace(/\/$/, "") || "/";
+
+      data.totalViews = (data.totalViews || 0) + 1;
+      data.dailyViews = data.dailyViews || {};
+      data.dailyViews[today] = (data.dailyViews[today] || 0) + 1;
+      data.pages = data.pages || {};
+      data.pages[page] = (data.pages[page] || 0) + 1;
+
+      localStorage.setItem(AK, JSON.stringify(data));
+
+      /* Try to detect country (best-effort, non-blocking) */
+      if (!sessionStorage.getItem("cirkle_geo_done")) {
+        fetch("https://ipapi.co/json/", { mode: "cors" })
+          .then(function (r) { return r.json(); })
+          .then(function (geo) {
+            if (geo && geo.country_name) {
+              var d2 = JSON.parse(localStorage.getItem(AK) || "{}");
+              d2.countries = d2.countries || {};
+              d2.countries[geo.country_name] = (d2.countries[geo.country_name] || 0) + 1;
+              localStorage.setItem(AK, JSON.stringify(d2));
+            }
+            sessionStorage.setItem("cirkle_geo_done", "1");
+          })
+          .catch(function () { sessionStorage.setItem("cirkle_geo_done", "1"); });
+      }
+    } catch (e) {}
+  })();
+
+})();

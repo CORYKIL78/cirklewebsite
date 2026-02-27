@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blog — Cirkle Development</title>
+  <link rel="shortcut icon" href="https://payhip.com/cdn-cgi/image/format=auto/https://pe56d.s3.amazonaws.com/o_1iem9s6suksg13at1dfu1ja21e0c1i.png" type="image/png"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/style.css" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"><div class="orb"></div><div class="orb"></div><div class="orb"></div></div>
+  <div id="site-header"></div>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <div class="section-label reveal">Devlogs &amp; Tutorials</div>
+        <h1 class="reveal delay-1"><span class="text-gradient">Blog</span></h1>
+        <p class="page-desc reveal delay-2">Check back later for the latest articles, devlogs and tutorials from Cirkle Development.</p>
+      </div>
+    </section>
+
+    <section class="content-section">
+      <div class="container">
+        <div id="blogContainer"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../assets/js/config-store.js"></script>
+  <script src="../assets/js/site-shell.js"></script>
+  <script>
+  (function () {
+    var BLOGS_KEY = "cirkle_blogs_v2";
+    var container = document.getElementById("blogContainer");
+    if (!container) return;
+
+    var blogs = [];
+    try {
+      var raw = localStorage.getItem(BLOGS_KEY);
+      if (raw) blogs = JSON.parse(raw);
+    } catch (e) {}
+
+    if (!blogs.length) {
+      container.innerHTML = '<div class="content-card reveal" style="text-align:center;padding:60px 40px">' +
+        '<p style="font-size:1.2rem;color:#5a7a9a">No blogs yet.</p>' +
+        '<p style="font-size:.88rem;color:#3a5070;margin-top:8px">This section is managed via the admin portal.</p>' +
+      '</div>';
+      return;
+    }
+
+    container.innerHTML = blogs.map(function (b) {
+      var date = b.date ? new Date(b.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
+      var cat = b.category || "Devlog";
+
+      /* Convert markdown-like line breaks to paragraphs */
+      var html = (b.content || "").split(/\n{2,}/).map(function (para) {
+        return '<p style="margin:0 0 14px;line-height:1.7;color:#8fa8c4;font-size:.95rem">' +
+          para.replace(/\n/g, '<br>') +
+        '</p>';
+      }).join("");
+
+      return '<article class="content-card reveal" style="margin-bottom:28px;padding:36px 40px">' +
+        '<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">' +
+          '<span style="background:#00b4ff20;color:#00b4ff;font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:50px;text-transform:uppercase;letter-spacing:.04em">' + cat + '</span>' +
+          '<span style="color:#3a5070;font-size:.82rem">' + date + '</span>' +
+        '</div>' +
+        '<h2 style="margin:0 0 16px;font-size:1.35rem;font-weight:700;color:#fff">' + escHtml(b.title) + '</h2>' +
+        '<div>' + html + '</div>' +
+      '</article>';
+    }).join("");
+
+    function escHtml(s) {
+      var d = document.createElement("div");
+      d.textContent = s;
+      return d.innerHTML;
+    }
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Account - Cirkle</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; background: #f8f9fa; color: #333; }
+        .container { max-width: 800px; margin: 0 auto; padding: 40px 20px; }
+        .header { text-align: center; margin-bottom: 40px; }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; background: linear-gradient(135deg, #0082ff, #00d4ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .card { background: white; border-radius: 12px; padding: 28px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); }
+        .card h2 { font-size: 1.5em; margin-bottom: 20px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 500; }
+        .form-group input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 1em; }
+        .form-group input:focus { outline: none; border-color: #0082ff; box-shadow: 0 0 0 3px rgba(0, 130, 255, 0.1); }
+        .btn-primary { background: linear-gradient(135deg, #0082ff, #00d4ff); color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-size: 1em; transition: 0.3s; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(0, 130, 255, 0.3); }
+        .btn-secondary { background: #f0f0f0; color: #333; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-size: 1em; }
+        .btn-secondary:hover { background: #e0e0e0; }
+        .btn-download { background: #4CAF50; color: white; padding: 8px 16px; border-radius: 4px; border: none; cursor: pointer; font-size: 0.9em; }
+        .btn-download:hover { background: #45a049; }
+        .error { background: #ffebee; color: #c62828; padding: 12px; border-radius: 6px; margin-bottom: 20px; display: none; }
+        .success { background: #e8f5e9; color: #2e7d32; padding: 12px; border-radius: 6px; margin-bottom: 20px; display: none; }
+        .info { background: #e3f2fd; color: #1565c0; padding: 12px; border-radius: 6px; margin-bottom: 20px; }
+        .loading { display: none; text-align: center; }
+        .spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid #f3f3f3; border-top: 3px solid #0082ff; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .section-hidden { display: none; }
+        .purchase-item { background: #f8f9fa; padding: 16px; border-radius: 8px; margin-bottom: 12px; }
+        .purchase-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .purchase-title { font-weight: 600; font-size: 1.1em; }
+        .purchase-date { color: #999; font-size: 0.9em; }
+        .purchase-actions { display: flex; gap: 8px; }
+        .divider { height: 1px; background: #eee; margin: 20px 0; }
+        .link-button { background: none; border: none; color: #0082ff; cursor: pointer; text-decoration: underline; padding: 0; font-size: 1em; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>👤 My Account</h1>
+            <p style="color: #666;">Manage your purchases and downloads</p>
+        </div>
+
+        <!-- Login Section -->
+        <div class="card section-hidden" id="loginSection">
+            <h2>Verify Your Email</h2>
+            <p style="color: #666; margin-bottom: 20px;">Enter your email to access your account and view your purchases.</p>
+
+            <div class="error" id="loginError"></div>
+            <div class="info" id="codeInfo" style="display: none;">
+                A verification code has been sent to your email. It will expire in 15 minutes.
+            </div>
+
+            <!-- Step 1: Email Input -->
+            <div id="emailStep">
+                <div class="form-group">
+                    <label for="loginEmail">Email Address</label>
+                    <input type="email" id="loginEmail" placeholder="you@example.com" required>
+                </div>
+                <button class="btn-primary" onclick="sendVerificationCode()" style="width: 100%;">
+                    Send Verification Code
+                </button>
+            </div>
+
+            <div class="divider"></div>
+
+            <!-- Step 2: Code Verification -->
+            <div id="codeStep" style="display: none;">
+                <div class="form-group">
+                    <label for="verificationCode">Verification Code</label>
+                    <input type="text" id="verificationCode" placeholder="6-digit code" maxlength="6" inputmode="numeric">
+                </div>
+                <button class="btn-primary" onclick="verifyCode()" style="width: 100%;">
+                    Verify Code
+                </button>
+                <button class="btn-secondary" onclick="resetLogin()" style="width: 100%; margin-top: 8px;">
+                    Use Different Email
+                </button>
+            </div>
+
+            <div class="loading" id="loginLoading">
+                <div class="spinner"></div>
+                <p style="margin-top: 12px; color: #666;">Processing...</p>
+            </div>
+        </div>
+
+        <!-- Account Section (After Login) -->
+        <div class="card section-hidden" id="accountSection">
+            <h2>Your Purchases</h2>
+            <p style="color: #666; margin-bottom: 20px;">
+                Logged in as: <strong id="accountEmail"></strong>
+            </p>
+
+            <div id="purchasesList"></div>
+
+            <div class="divider"></div>
+
+            <button class="btn-secondary" onclick="logout()" style="width: 100%;">
+                Sign Out
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'https://cirkle-products-api.marcusray.workers.dev';
+        let currentEmail = '';
+        let sessionToken = '';
+
+        // Check if already logged in
+        window.addEventListener('load', () => {
+            const token = localStorage.getItem('cirkle_session_token');
+            const email = localStorage.getItem('cirkle_user_email');
+
+            if (token && email) {
+                sessionToken = token;
+                currentEmail = email;
+                showAccountSection();
+            } else {
+                showLoginSection();
+            }
+        });
+
+        function showLoginSection() {
+            document.getElementById('loginSection').classList.remove('section-hidden');
+            document.getElementById('accountSection').classList.add('section-hidden');
+            document.getElementById('emailStep').style.display = 'block';
+            document.getElementById('codeStep').style.display = 'none';
+            document.getElementById('loginError').style.display = 'none';
+        }
+
+        function showAccountSection() {
+            document.getElementById('loginSection').classList.add('section-hidden');
+            document.getElementById('accountSection').classList.remove('section-hidden');
+            document.getElementById('accountEmail').textContent = currentEmail;
+            loadPurchases();
+        }
+
+        async function sendVerificationCode() {
+            currentEmail = document.getElementById('loginEmail').value.trim();
+
+            if (!currentEmail) {
+                showError('loginError', 'Please enter your email address');
+                return;
+            }
+
+            document.getElementById('loginLoading').style.display = 'block';
+            document.getElementById('emailStep').style.display = 'none';
+
+            try {
+                const response = await fetch(`${API_URL}/auth/send-code`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: currentEmail })
+                });
+
+                const data = await response.json();
+
+                document.getElementById('loginLoading').style.display = 'none';
+                document.getElementById('codeInfo').style.display = 'block';
+                document.getElementById('codeStep').style.display = 'block';
+
+            } catch (err) {
+                document.getElementById('loginLoading').style.display = 'none';
+                document.getElementById('emailStep').style.display = 'block';
+                showError('loginError', 'Failed to send code. Please try again.');
+            }
+        }
+
+        async function verifyCode() {
+            const code = document.getElementById('verificationCode').value.trim();
+
+            if (!code || code.length !== 6) {
+                showError('loginError', 'Please enter a valid 6-digit code');
+                return;
+            }
+
+            document.getElementById('loginLoading').style.display = 'block';
+
+            try {
+                const response = await fetch(`${API_URL}/auth/verify-code`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: currentEmail, code })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Invalid code');
+                }
+
+                // Store session
+                sessionToken = data.token;
+                localStorage.setItem('cirkle_session_token', sessionToken);
+                localStorage.setItem('cirkle_user_email', currentEmail);
+
+                document.getElementById('loginLoading').style.display = 'none';
+                showAccountSection();
+
+            } catch (err) {
+                document.getElementById('loginLoading').style.display = 'none';
+                showError('loginError', err.message);
+            }
+        }
+
+        function resetLogin() {
+            currentEmail = '';
+            sessionToken = '';
+            document.getElementById('loginEmail').value = '';
+            document.getElementById('verificationCode').value = '';
+            document.getElementById('codeInfo').style.display = 'none';
+            document.getElementById('emailStep').style.display = 'block';
+            document.getElementById('codeStep').style.display = 'none';
+            document.getElementById('loginError').style.display = 'none';
+        }
+
+        async function loadPurchases() {
+            try {
+                const response = await fetch(`${API_URL}/account/purchases?token=${sessionToken}`);
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to load purchases');
+                }
+
+                const purchases = data.purchases || [];
+
+                if (purchases.length === 0) {
+                    document.getElementById('purchasesList').innerHTML = `
+                        <p style="text-align: center; color: #999; padding: 40px 0;">
+                            No purchases yet. <a href="/products" style="color: #0082ff;">Browse products</a>
+                        </p>
+                    `;
+                    return;
+                }
+
+                let html = '';
+                purchases.forEach(purchase => {
+                    const date = new Date(purchase.completedAt).toLocaleDateString();
+                    html += `
+                        <div class="purchase-item">
+                            <div class="purchase-header">
+                                <div>
+                                    <div class="purchase-title">${purchase.title || 'Product'}</div>
+                                    <div class="purchase-date">Purchased on ${date}</div>
+                                </div>
+                                <button class="btn-download" onclick="downloadProduct('${purchase.fileKey}')">
+                                    ⬇️ Download
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                document.getElementById('purchasesList').innerHTML = html;
+
+            } catch (err) {
+                document.getElementById('purchasesList').innerHTML = `
+                    <p style="color: #c62828;">Error loading purchases: ${err.message}</p>
+                `;
+            }
+        }
+
+        function downloadProduct(fileKey) {
+            // In a real app, this would generate a signed R2 download URL
+            // For now, we'll show a placeholder
+            alert('Download functionality will be available soon');
+        }
+
+        function logout() {
+            localStorage.removeItem('cirkle_session_token');
+            localStorage.removeItem('cirkle_user_email');
+            sessionToken = '';
+            currentEmail = '';
+            showLoginSection();
+        }
+
+        function showError(elementId, message) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

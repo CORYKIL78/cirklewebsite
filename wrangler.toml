@@ -1,0 +1,30 @@
+name = "cirkle-products-api"
+main = "worker-products-api.js"
+compatibility_date = "2024-02-26"
+
+# KV Namespace Bindings
+[[kv_namespaces]]
+binding = "PRODUCTS_KV"
+id = "a35ef17e97ff4b1da8fadb22e2be51c4"
+
+[[kv_namespaces]]
+binding = "ANALYTICS_KV"
+id = "a35ef17e97ff4b1da8fadb22e2be51c4"
+
+[[kv_namespaces]]
+binding = "TRANSACTIONS_KV"
+id = "a35ef17e97ff4b1da8fadb22e2be51c4"
+
+# Environment Variables (use wrangler secret put for sensitive values)
+[vars]
+STRIPE_PUBLISHABLE_KEY = "pk_live_51T5UxWCkfKqExhEwqj08RDZrPRyn36Ov1lphI6Ocy8Prz7kfKeJkK7ICjvGrNxE0rOi4ZTwKW3VS3qyjrAD9IYYH00jdUhogYe"
+
+# IMPORTANT: Set these secrets with:
+# wrangler secret put STRIPE_SECRET_KEY
+# wrangler secret put RESEND_API_KEY
+# For STRIPE_SECRET_KEY, use: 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
+# For RESEND_API_KEY, use: re_WAeAUyM6_JqXgM1QWafvkdWwAtTN2ku2L
+
+[env.production]
+name = "cirkle-products-api-prod"
+route = "products-api.cirkledevelopment.workers.dev/*"

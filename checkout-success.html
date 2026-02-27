@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Successful - Cirkle</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; background: #f8f9fa; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 80px 20px; text-align: center; }
+        .success-icon { font-size: 4em; margin-bottom: 20px; animation: bounce 0.6s ease-in-out; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        .card { background: white; border-radius: 12px; padding: 40px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); }
+        .card h1 { font-size: 2em; margin-bottom: 16px; background: linear-gradient(135deg, #0082ff, #00d4ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .card p { color: #666; font-size: 1.1em; margin-bottom: 12px; line-height: 1.6; }
+        .info-box { background: #e8f5e9; border-left: 4px solid #4CAF50; padding: 16px; margin: 24px 0; text-align: left; border-radius: 6px; }
+        .info-box strong { color: #2e7d32; }
+        .btn-primary { background: linear-gradient(135deg, #0082ff, #00d4ff); color: white; border: none; padding: 14px 32px; border-radius: 8px; cursor: pointer; font-size: 1.1em; transition: 0.3s; text-decoration: none; display: inline-block; margin: 12px 6px; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(0, 130, 255, 0.3); }
+        .btn-secondary { background: #f0f0f0; color: #333; border: none; padding: 14px 32px; border-radius: 8px; cursor: pointer; font-size: 1.1em; text-decoration: none; display: inline-block; margin: 12px 6px; }
+        .btn-secondary:hover { background: #e0e0e0; }
+        .details { background: #f8f9fa; padding: 16px; border-radius: 8px; margin: 20px 0; text-align: left; }
+        .detail-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
+        .detail-row:last-child { border-bottom: none; }
+        .detail-label { color: #666; }
+        .detail-value { font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="success-icon">✅</div>
+            <h1>Payment Successful!</h1>
+            <p>Thank you for your purchase. Your order has been confirmed.</p>
+
+            <div class="info-box">
+                <strong>📧 Confirmation Email Sent</strong>
+                <p style="margin-top: 8px; font-size: 0.95em;">We've sent a confirmation email with download links for your products.</p>
+            </div>
+
+            <div class="details" id="orderDetails"></div>
+
+            <div class="info-box">
+                <strong>💾 View Your Downloads</strong>
+                <p style="margin-top: 8px; font-size: 0.95em;">Log in to your account to download your products anytime.</p>
+            </div>
+
+            <div>
+                <a href="/account" class="btn-primary">View My Downloads</a>
+                <a href="/products" class="btn-secondary">Continue Shopping</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'https://cirkle-products-api.marcusray.workers.dev';
+
+        async function loadOrderDetails() {
+            const params = new URLSearchParams(window.location.search);
+            const sessionId = params.get('session_id');
+
+            if (!sessionId) {
+                document.getElementById('orderDetails').innerHTML = `
+                    <p style="color: #c62828;">Order details not found</p>
+                `;
+                return;
+            }
+
+            try {
+                // In a real app, you'd fetch order details from the API
+                // For now, show a message
+                document.getElementById('orderDetails').innerHTML = `
+                    <div class="detail-row">
+                        <span class="detail-label">Session ID</span>
+                        <span class="detail-value">${sessionId.substring(0, 8)}...</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Status</span>
+                        <span class="detail-value">Confirmed</span>
+                    </div>
+                `;
+
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        loadOrderDetails();
+    </script>
+</body>
+</html>
