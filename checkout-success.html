@@ -33,9 +33,9 @@
             <h1>Payment Successful!</h1>
             <p>Thank you for your purchase. Your order has been confirmed.</p>
 
-            <div class="info-box">
-                <strong>📧 Confirmation Email Sent</strong>
-                <p style="margin-top: 8px; font-size: 0.95em;">We've sent a confirmation email with download links for your products.</p>
+            <div class="info-box" id="emailStatusBox">
+                <strong>📧 Finalizing Email Delivery</strong>
+                <p style="margin-top: 8px; font-size: 0.95em;" id="emailStatusText">We're confirming payment and preparing your product files.</p>
             </div>
 
             <div class="details" id="orderDetails"></div>
@@ -67,8 +67,22 @@
             }
 
             try {
-                // In a real app, you'd fetch order details from the API
-                // For now, show a message
+                const fulfillResponse = await fetch(`${API_URL}/checkout/fulfill`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sessionId })
+                });
+                const fulfillData = await fulfillResponse.json();
+
+                const emailStatusText = document.getElementById('emailStatusText');
+                if (fulfillResponse.ok && fulfillData.success) {
+                    emailStatusText.textContent = fulfillData.alreadyFulfilled
+                        ? 'Your payment was already confirmed and your product email has already been sent.'
+                        : 'Payment confirmed and your product email was sent successfully.';
+                } else {
+                    emailStatusText.textContent = 'Payment is complete. If your product email is delayed, please contact support.';
+                }
+
                 document.getElementById('orderDetails').innerHTML = `
                     <div class="detail-row">
                         <span class="detail-label">Session ID</span>

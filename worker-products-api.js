@@ -22,9 +22,6 @@ export default {
     const method = request.method;
 
     try {
-      // ==================== CONFIG ====================
-
-      // GET /config - Get public configuration
       if (method === 'GET' && path === '/config') {
         return json({
           stripePublishableKey: env.STRIPE_PUBLISHABLE_KEY,
@@ -32,28 +29,20 @@ export default {
         }, corsHeaders);
       }
 
-      // ==================== PRODUCTS ====================
-      
-      // GET /products - List all products
       if (method === 'GET' && path === '/products') {
-        const data = await env.PRODUCTS_KV.get('products_list');
-        const products = data ? JSON.parse(data) : [];
-        return json(products, corsHeaders);
+        return json(await getProducts(env), corsHeaders);
       }
 
-      // POST /products - Create product
       if (method === 'POST' && path === '/products') {
         const product = await request.json();
-        
         if (!product.title || !product.price || !product.description) {
           return json({ error: 'Missing required fields' }, corsHeaders, 400);
         }
 
-        // Generate ID and add metadata
-        const id = Date.now().toString();
+        const products = await getProducts(env);
         const enriched = {
           ...product,
-          id,
+          id: Date.now().toString(),
           createdAt: new Date().toISOString(),
           views: 0,
           clicks: 0,
@@ -62,160 +51,126 @@ export default {
           downloads: 0
         };
 
-        const data = await env.PRODUCTS_KV.get('products_list');
-        const products = data ? JSON.parse(data) : [];
         products.push(enriched);
-        await env.PRODUCTS_KV.put('products_list', JSON.stringify(products));
-
+        await putProducts(env, products);
         return json({ success: true, product: enriched }, corsHeaders);
       }
 
-      // PUT /products/:id - Update product
       if (method === 'PUT' && path.match(/^\/products\/[^/]+$/)) {
         const id = path.split('/')[2];
         const updated = await request.json();
-
-        const data = await env.PRODUCTS_KV.get('products_list');
-        const products = data ? JSON.parse(data) : [];
-
+        const products = await getProducts(env);
         const index = products.findIndex(p => p.id === id);
+
         if (index === -1) {
           return json({ error: 'Product not found' }, corsHeaders, 404);
         }
 
         products[index] = { ...products[index], ...updated, updatedAt: new Date().toISOString() };
-        await env.PRODUCTS_KV.put('products_list', JSON.stringify(products));
-
+        await putProducts(env, products);
         return json({ success: true, product: products[index] }, corsHeaders);
       }
 
-      // DELETE /products/:id - Delete product
       if (method === 'DELETE' && path.match(/^\/products\/[^/]+$/)) {
         const id = path.split('/')[2];
-
-        const data = await env.PRODUCTS_KV.get('products_list');
-        const products = data ? JSON.parse(data) : [];
-
+        const products = await getProducts(env);
         const index = products.findIndex(p => p.id === id);
+
         if (index === -1) {
           return json({ error: 'Product not found' }, corsHeaders, 404);
         }
 
         products.splice(index, 1);
-        await env.PRODUCTS_KV.put('products_list', JSON.stringify(products));
-
+        await putProducts(env, products);
         return json({ success: true }, corsHeaders);
       }
 
-      // ==================== ANALYTICS ====================
-
-      // POST /analytics/track - Track view, click, download
       if (method === 'POST' && path === '/analytics/track') {
         const { productId, event } = await request.json();
-        
         if (!productId || !event) {
           return json({ error: 'Missing productId or event' }, corsHeaders, 400);
         }
 
-        // Update product stats
-        const data = await env.PRODUCTS_KV.get('products_list');
-        const products = data ? JSON.parse(data) : [];
+        const products = await getProducts(env);
         const product = products.find(p => p.id === productId);
-
         if (product) {
           if (event === 'view') product.views = (product.views || 0) + 1;
           if (event === 'click') product.clicks = (product.clicks || 0) + 1;
           if (event === 'download') product.downloads = (product.downloads || 0) + 1;
-          
-          await env.PRODUCTS_KV.put('products_list', JSON.stringify(products));
+          await putProducts(env, products);
         }
 
         return json({ success: true }, corsHeaders);
       }
 
-      // GET /analytics/:productId - Get product analytics
       if (method === 'GET' && path.match(/^\/analytics\/[^/]+$/)) {
         const productId = path.split('/')[2];
-        
-        const data = await env.PRODUCTS_KV.get('products_list');
-        const products = data ? JSON.parse(data) : [];
+        const products = await getProducts(env);
         const product = products.find(p => p.id === productId);
 
         if (!product) {
           return json({ error: 'Product not found' }, corsHeaders, 404);
         }
 
-        const totalViews = product.views || 0;
-        const totalClicks = product.clicks || 0;
+        const views = product.views || 0;
         const purchases = product.purchases || 0;
+        const clicks = product.clicks || 0;
 
         return json({
           id: product.id,
           title: product.title,
-          views: totalViews,
-          clicks: totalClicks,
-          clickThroughRate: totalViews > 0 ? (totalClicks / totalViews * 100).toFixed(2) + '%' : '0%',
-          purchases: purchases,
-          conversionRate: totalViews > 0 ? (purchases / totalViews * 100).toFixed(2) + '%' : '0%',
-          revenue: (product.revenue || 0).toFixed(2),
+          views,
+          clicks,
+          clickThroughRate: views > 0 ? (clicks / views * 100).toFixed(2) + '%' : '0%',
+          purchases,
+          conversionRate: views > 0 ? (purchases / views * 100).toFixed(2) + '%' : '0%',
+          revenue: Number(product.revenue || 0).toFixed(2),
           downloads: product.downloads || 0,
           averageRevenue: purchases > 0 ? ((product.revenue || 0) / purchases).toFixed(2) : '0'
         }, corsHeaders);
       }
 
-      // GET /analytics - Get all analytics
       if (method === 'GET' && path === '/analytics') {
-        const data = await env.PRODUCTS_KV.get('products_list');
-        const products = data ? JSON.parse(data) : [];
-
+        const products = await getProducts(env);
         const analytics = products.map(product => ({
           id: product.id,
           title: product.title,
           views: product.views || 0,
           clicks: product.clicks || 0,
           purchases: product.purchases || 0,
-          revenue: (product.revenue || 0).toFixed(2),
+          revenue: Number(product.revenue || 0).toFixed(2),
           downloads: product.downloads || 0,
           conversionRate: ((product.purchases || 0) / (product.views || 1) * 100).toFixed(2) + '%'
         }));
-
         return json(analytics, corsHeaders);
       }
 
-      // ==================== CUSTOMERS ====================
-
-      // GET /customers - Get all customers with purchase history
       if (method === 'GET' && path === '/customers') {
-        const data = await env.PRODUCTS_KV.get('customers_list');
-        const customers = data ? JSON.parse(data) : [];
-        customers.sort((a, b) => new Date(b.purchaseDate).getTime() - new Date(a.purchaseDate).getTime());
+        const customers = await getCustomers(env);
+        customers.sort((a, b) => new Date(b.purchaseDate || 0).getTime() - new Date(a.purchaseDate || 0).getTime());
         return json(customers, corsHeaders);
       }
 
-      // POST /customers - Create/update customer record (internal use from checkout)
       if (method === 'POST' && path === '/customers') {
         const body = await request.json();
         const required = ['firstName', 'email', 'products'];
-
         const missing = required.filter(key => !body[key]);
         if (missing.length) {
           return json({ error: `Missing required fields: ${missing.join(', ')}` }, corsHeaders, 400);
         }
 
-        const data = await env.PRODUCTS_KV.get('customers_list');
-        const customers = data ? JSON.parse(data) : [];
-
-        // Check if customer already exists
-        const existing = customers.find(c => c.email.toLowerCase() === String(body.email).toLowerCase());
-        
+        const customers = await getCustomers(env);
+        const email = String(body.email).trim().toLowerCase();
+        const existing = customers.find(c => c.email === email);
         const now = new Date().toISOString();
+
         const customer = {
           id: existing ? existing.id : `cust_${Date.now()}`,
           firstName: String(body.firstName).trim(),
-          email: String(body.email).trim().toLowerCase(),
-          products: body.products || [],
+          email,
+          products: Array.isArray(body.products) ? body.products : [],
           purchaseDate: body.purchaseDate || now,
-          totalPrice: body.totalPrice || 0,
+          totalPrice: Number(body.totalPrice || 0),
           createdAt: existing ? existing.createdAt : now,
           updatedAt: now
         };
@@ -231,29 +186,16 @@ export default {
         return json({ success: true, customer }, corsHeaders);
       }
 
-      // ==================== MARKETING CLIENTS ====================
-
-      // GET /marketing/clients - List marketing clients
       if (method === 'GET' && path === '/marketing/clients') {
         const data = await env.PRODUCTS_KV.get('marketing_clients_list');
         const clients = data ? JSON.parse(data) : [];
-        clients.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        clients.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
         return json({ clients }, corsHeaders);
       }
 
-      // POST /marketing/clients - Create a marketing client
       if (method === 'POST' && path === '/marketing/clients') {
         const body = await request.json();
-        const required = [
-          'businessName',
-          'discordServer',
-          'robloxCommunityLink',
-          'businessEmail',
-          'representativeName',
-          'discordUsername',
-          'pricing'
-        ];
-
+        const required = ['businessName', 'discordServer', 'robloxCommunityLink', 'businessEmail', 'representativeName', 'discordUsername', 'pricing'];
         const missing = required.filter(key => !body[key]);
         if (missing.length) {
           return json({ error: `Missing required fields: ${missing.join(', ')}` }, corsHeaders, 400);
@@ -261,9 +203,9 @@ export default {
 
         const data = await env.PRODUCTS_KV.get('marketing_clients_list');
         const clients = data ? JSON.parse(data) : [];
+        const normalizedEmail = String(body.businessEmail).trim().toLowerCase();
 
-        const exists = clients.find(c => c.businessEmail.toLowerCase() === String(body.businessEmail).toLowerCase());
-        if (exists) {
+        if (clients.find(client => client.businessEmail.toLowerCase() === normalizedEmail)) {
           return json({ error: 'A client with this business email already exists' }, corsHeaders, 409);
         }
 
@@ -273,7 +215,7 @@ export default {
           businessName: String(body.businessName).trim(),
           discordServer: String(body.discordServer).trim(),
           robloxCommunityLink: String(body.robloxCommunityLink).trim(),
-          businessEmail: String(body.businessEmail).trim().toLowerCase(),
+          businessEmail: normalizedEmail,
           representativeName: String(body.representativeName).trim(),
           discordUsername: String(body.discordUsername).trim(),
           pricing: String(body.pricing).trim(),
@@ -287,14 +229,11 @@ export default {
 
         clients.push(client);
         await env.PRODUCTS_KV.put('marketing_clients_list', JSON.stringify(clients));
-
         return json({ success: true, client }, corsHeaders);
       }
 
-      // POST /marketing/auth - Login client with email and key
       if (method === 'POST' && path === '/marketing/auth') {
         const { email, key } = await request.json();
-
         if (!email || !key) {
           return json({ error: 'Email and key are required' }, corsHeaders, 400);
         }
@@ -303,7 +242,7 @@ export default {
         const clients = data ? JSON.parse(data) : [];
 
         const client = clients.find(c =>
-          c.businessEmail.toLowerCase() === String(email).toLowerCase() &&
+          c.businessEmail.toLowerCase() === String(email).trim().toLowerCase() &&
           c.key === String(key).trim()
         );
 
@@ -314,7 +253,6 @@ export default {
         return json({ success: true, client }, corsHeaders);
       }
 
-      // PUT /marketing/clients/:id/advertisement - Update client advertisement text
       if (method === 'PUT' && path.match(/^\/marketing\/clients\/[^/]+\/advertisement$/)) {
         const clientId = path.split('/')[3];
         const { advertisement } = await request.json();
@@ -324,47 +262,80 @@ export default {
         }
 
         const data = await env.PRODUCTS_KV.get('marketing_clients_list');
-        const clients = data ? JSON.parse(data) : []; and track customer
-      if (method === 'POST' && path === '/checkout') {
-        const { cartItems, email, firstName } = await request.json();
-        
-        if (!cartItems || !Array.isArray(cartItems) || cartItems.length === 0) {
-          return json({ error: 'Cart is empty' }, corsHeaders, 400);
+        const clients = data ? JSON.parse(data) : [];
+        const index = clients.findIndex(c => c.id === clientId);
+
+        if (index === -1) {
+          return json({ error: 'Client not found' }, corsHeaders, 404);
         }
 
+        clients[index].advertisement = String(advertisement).trim();
+        clients[index].updatedAt = new Date().toISOString();
+        await env.PRODUCTS_KV.put('marketing_clients_list', JSON.stringify(clients));
+
+        return json({ success: true, client: clients[index] }, corsHeaders);
+      }
+
+      if (method === 'POST' && path === '/admin/seed-test-product') {
+        const products = await getProducts(env);
+        const existing = products.find(p => p.id === 'test_stripe_product' || p.title === 'Stripe Test Product');
+        if (existing) {
+          return json({ success: true, product: existing, message: 'Test product already exists' }, corsHeaders);
+        }
+
+        const testProduct = {
+          id: 'test_stripe_product',
+          title: 'Stripe Test Product',
+          price: 4.99,
+          currency: 'EUR',
+          description: 'Test payment product for checkout validation.',
+          coverImage: 'https://placehold.co/640x360/0b1b33/9fd8ff?text=Stripe+Test+Product',
+          productFile: {
+            fileName: 'test-product.rbxm',
+            mimeType: 'application/octet-stream',
+            base64: toBase64('This is a test RBXM payload for email attachment validation.')
+          },
+          createdAt: new Date().toISOString(),
+          views: 0,
+          clicks: 0,
+          purchases: 0,
+          revenue: 0,
+          downloads: 0
+        };
+
+        products.push(testProduct);
+        await putProducts(env, products);
+        return json({ success: true, product: testProduct }, corsHeaders);
+      }
+
+      if (method === 'POST' && path === '/checkout') {
+        const body = await request.json();
+        const cartItems = Array.isArray(body.cartItems) ? body.cartItems : [];
+        const email = body.email ? String(body.email).trim().toLowerCase() : '';
+        const firstName = body.firstName ? String(body.firstName).trim() : 'Customer';
+
+        if (!cartItems.length) {
+          return json({ error: 'Cart is empty' }, corsHeaders, 400);
+        }
         if (!email) {
           return json({ error: 'Email is required' }, corsHeaders, 400);
         }
 
-        // Get products data
-        const data = await env.PRODUCTS_KV.get('products_list');
-        const products = data ? JSON.parse(data) : [];
+        const products = await getProducts(env);
+        const selectedProducts = resolveProductsFromCart(cartItems, products);
 
-        // Build line items for Stripe
-        const lineItems = cartItems.map(item => {
-          const product = products.find(p => p.id === item.id);
-          if (!product) throw new Error(`Product ${item.id} not found`);
-
-          return {
-            price_data: {
-              currency: 'eur',
-              product_data: {
-                name: product.title,
-                description: product.description.substring(0, 100)
-              },
-              unit_amount: Math.round(product.price * 100) // Convert to cents
+        const lineItems = selectedProducts.map(product => ({
+          price_data: {
+            currency: 'eur',
+            product_data: {
+              name: product.title,
+              description: String(product.description || '').substring(0, 100)
             },
-            quantity: 1
-          };
-        });
+            unit_amount: Math.round(Number(product.price || 0) * 100)
+          },
+          quantity: 1
+        }));
 
-        // Calculate total price
-        const totalPrice = cartItems.reduce((sum, item) => {
-          const product = products.find(p => p.id === item.id);
-          return sum + (product ? product.price : 0);
-        }, 0);
-
-        // Create Stripe session using REST API
         const stripeResponse = await stripeAPI(env, 'POST', '/v1/checkout/sessions', {
           payment_method_types: ['card'],
           line_items: lineItems,
@@ -375,7 +346,7 @@ export default {
           metadata: {
             cartItems: JSON.stringify(cartItems),
             email,
-            firstName: firstName || 'Guest'
+            firstName
           }
         });
 
@@ -383,193 +354,173 @@ export default {
           return json({ error: stripeResponse.error.message }, corsHeaders, 400);
         }
 
-        // Store customer record with purchase info
-        const customerProducts = cartItems.map(item => {
-          const product = products.find(p => p.id === item.id);
-          return {
-            id: item.id,
-            title: product ? product.title : 'Unknown Product',
-            price: product ? product.price : 0
-          };
-        });
-
-        const customerData = {
-          firstName: firstName || 'Guest',
-          email: email,
-          products: customerProducts,
+        const totalPrice = selectedProducts.reduce((sum, product) => sum + Number(product.price || 0), 0);
+        await upsertCustomer(env, {
+          firstName,
+          email,
+          products: selectedProducts.map(product => ({
+            id: product.id,
+            title: product.title,
+            description: product.description || '',
+            coverImage: product.coverImage || '',
+            price: Number(product.price || 0)
+          })),
           purchaseDate: new Date().toISOString(),
-          totalPrice: totalPrice
-        };
-
-        // Create customer record
-        try {
-          await fetch(new URL(request.url).origin + '/customers', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(customerData)
-          });
-        } catch (e) {
-          console.error('Failed to store customer:', e);
-          // Don't fail the checkout if customer storage fails
-
-      // ==================== STRIPE CHECKOUT ====================
-
-      // POST /checkout - Create Stripe checkout session
-      if (method === 'POST' && path === '/checkout') {
-        const { cartItems, email } = await request.json();
-        
-        if (!cartItems || !Array.isArray(cartItems) || cartItems.length === 0) {
-          return json({ error: 'Cart is empty' }, corsHeaders, 400);
-        }
-
-        // Get products data
-        const data = await env.PRODUCTS_KV.get('products_list');
-        const products = data ? JSON.parse(data) : [];
-
-        // Build line items for Stripe
-        const lineItems = cartItems.map(item => {
-          const product = products.find(p => p.id === item.id);
-          if (!product) throw new Error(`Product ${item.id} not found`);
-
-          return {
-            price_data: {
-              currency: 'eur',
-              product_data: {
-                name: product.title,
-                description: product.description.substring(0, 100)
-              },
-              unit_amount: Math.round(product.price * 100) // Convert to cents
-            },
-            quantity: 1
-          };
+          totalPrice
         });
-
-        // Create Stripe session using REST API
-        const stripeResponse = await stripeAPI(env, 'POST', '/v1/checkout/sessions', {
-          payment_method_types: ['card'],
-          line_items: lineItems,
-          mode: 'payment',
-          success_url: `https://cirkledevelopment.co.uk/checkout-success?session_id={CHECKOUT_SESSION_ID}`,
-          cancel_url: `https://cirkledevelopment.co.uk/checkout`,
-          customer_email: email,
-          metadata: {
-            cartItems: JSON.stringify(cartItems),
-            email
-          }
-        });
-
-        if (stripeResponse.error) {
-          return json({ error: stripeResponse.error.message }, corsHeaders, 400);
-        }
 
         return json({ sessionId: stripeResponse.id, url: stripeResponse.url }, corsHeaders);
       }
 
-      // ==================== ACCOUNT & VERIFICATION ====================
+      if (method === 'POST' && path === '/checkout/fulfill') {
+        const body = await request.json();
+        const sessionId = body.sessionId ? String(body.sessionId).trim() : '';
+        if (!sessionId) {
+          return json({ error: 'sessionId is required' }, corsHeaders, 400);
+        }
 
-      // POST /auth/send-code - Send verification code to email
-      if (method === 'POST' && path === '/auth/send-code') {
+        const result = await fulfillCheckoutSession(env, sessionId);
+        return json(result, corsHeaders, result.success ? 200 : 400);
+      }
+
+      if (method === 'POST' && path === '/stripe/webhook') {
+        if (!env.STRIPE_WEBHOOK_SECRET) {
+          return json({ error: 'STRIPE_WEBHOOK_SECRET is not configured' }, corsHeaders, 500);
+        }
+
+        const rawBody = await request.text();
+        const signature = request.headers.get('stripe-signature') || '';
+        const isValid = await verifyStripeWebhookSignature(rawBody, signature, env.STRIPE_WEBHOOK_SECRET);
+        if (!isValid) {
+          return json({ error: 'Invalid webhook signature' }, corsHeaders, 400);
+        }
+
+        const event = JSON.parse(rawBody);
+        if (event.type === 'checkout.session.completed') {
+          const session = event.data && event.data.object ? event.data.object : null;
+          if (session && session.id) {
+            await fulfillCheckoutSession(env, session.id, session);
+          }
+        }
+
+        return json({ received: true }, corsHeaders);
+      }
+
+      if (method === 'POST' && path === '/emails/send-products') {
+        const body = await request.json();
+        const email = body.email ? String(body.email).trim().toLowerCase() : '';
+        const firstName = body.firstName ? String(body.firstName).trim() : 'user';
+        const products = Array.isArray(body.products) ? body.products : [];
+
+        if (!email || !products.length) {
+          return json({ error: 'email and products are required' }, corsHeaders, 400);
+        }
+
+        const sendResult = await sendProductDeliveryEmail(env, {
+          email,
+          firstName,
+          products,
+          sourceLabel: 'order'
+        });
+
+        return json(sendResult, corsHeaders);
+      }
+
+      if (method === 'POST' && path === '/admin/test-product-email') {
+        const body = await request.json().catch(() => ({}));
+        const recipient = body.email ? String(body.email).trim().toLowerCase() : '24corykilmartin@shannoncomp.ie';
+
+        const testProducts = [
+          {
+            id: 'test_product_email_1',
+            title: 'Test Product Card',
+            description: 'This is a test product card from Cirkle Development finance mailer.',
+            coverImage: 'https://placehold.co/640x360/18243b/e5eefb?text=Test+Product',
+            price: 0,
+            productFile: {
+              fileName: 'test-file.rbxm',
+              mimeType: 'application/octet-stream',
+              base64: toBase64('RBXM_TEST_FILE_CONTENT')
+            }
+          }
+        ];
+
+        const result = await sendProductDeliveryEmail(env, {
+          email: recipient,
+          firstName: 'user',
+          products: testProducts,
+          sourceLabel: 'test'
+        });
+
+        return json(result, corsHeaders);
+      }
+
+      if (method === 'POST' && (path === '/auth/send-code' || path === '/send-verification')) {
         const { email } = await request.json();
-
         if (!email) {
           return json({ error: 'Email required' }, corsHeaders, 400);
         }
 
-        // Generate 6-digit code
+        const normalizedEmail = String(email).trim().toLowerCase();
         const code = Math.floor(100000 + Math.random() * 900000).toString();
-        
-        // Store code (expires in 15 minutes)
-        await env.TRANSACTIONS_KV.put(
-          `verify_${email}`,
-          code,
-          { expirationTtl: 900 }
-        );
 
-        // Send email via Resend
-        const emailResponse = await fetch('https://api.resend.com/emails', {
+        await env.TRANSACTIONS_KV.put(`verify_${normalizedEmail}`, code, { expirationTtl: 900 });
+
+        await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${env.RESEND_API_KEY}`,
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            from: 'development@departments.cirkledevelopment.co.uk',
-            to: email,
-            subject: 'Your Cirkle Verification Code',
-            html: `
-              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                <h2>🔐 Verify Your Account</h2>
-                <p>Your verification code is:</p>
-                <h1 style="background: #f0f0f0; padding: 20px; text-align: center; border-radius: 8px; letter-spacing: 2px; font-family: monospace;">
-                  ${code}
-                </h1>
-                <p style="color: #666;">This code expires in 15 minutes.</p>
-              </div>
-            `
+            from: 'Cirkle Online Account <onlineaccount@departments.cirkledevelopment.co.uk>',
+            to: normalizedEmail,
+            reply_to: 'info@cirkledevelopment.co.uk',
+            subject: 'Your Cirkle Account Verification Code',
+            html: buildVerificationEmailHtml({ code, year: new Date().getFullYear() }),
+            text: `Your Cirkle verification code is ${code}. This code expires in 15 minutes.`
           })
         });
 
-        return json({ success: true }, corsHeaders);
+        return json({ success: true, code }, corsHeaders);
       }
 
-      // POST /auth/verify-code - Verify code
       if (method === 'POST' && path === '/auth/verify-code') {
         const { email, code } = await request.json();
-
         if (!email || !code) {
           return json({ error: 'Email and code required' }, corsHeaders, 400);
         }
 
-        const stored = await env.TRANSACTIONS_KV.get(`verify_${email}`);
-
+        const normalizedEmail = String(email).trim().toLowerCase();
+        const stored = await env.TRANSACTIONS_KV.get(`verify_${normalizedEmail}`);
         if (stored !== code) {
           return json({ error: 'Invalid code' }, corsHeaders, 400);
         }
 
-        // Create session token
-        const token = btoa(`${email}:${Date.now()}`);
-        
-        // Store token
-        await env.TRANSACTIONS_KV.put(
-          `session_${token}`,
-          email,
-          { expirationTtl: 86400 * 30 } // 30 days
-        );
-
-        // Clear verification code
-        await env.TRANSACTIONS_KV.delete(`verify_${email}`);
+        const token = btoa(`${normalizedEmail}:${Date.now()}`);
+        await env.TRANSACTIONS_KV.put(`session_${token}`, normalizedEmail, { expirationTtl: 86400 * 30 });
+        await env.TRANSACTIONS_KV.delete(`verify_${normalizedEmail}`);
 
         return json({ success: true, token }, corsHeaders);
       }
 
-      // GET /account/purchases - Get user's purchases
       if (method === 'GET' && path === '/account/purchases') {
         const token = url.searchParams.get('token');
-
         if (!token) {
           return json({ error: 'Token required' }, corsHeaders, 400);
         }
 
         const email = await env.TRANSACTIONS_KV.get(`session_${token}`);
-
         if (!email) {
           return json({ error: 'Invalid token' }, corsHeaders, 401);
         }
 
-        // Get all transactions for this email
-        const data = await env.PRODUCTS_KV.get('products_list');
-        const products = data ? JSON.parse(data) : [];
-
-        // Fetch transactions (you'd store these per email in real app)
-        // For now, return empty or implement via webhook data
-        const purchases = [];
-
-        return json({ email, purchases }, corsHeaders);
+        const customers = await getCustomers(env);
+        const customer = customers.find(item => item.email === email);
+        return json({ email, purchases: customer ? customer.products : [] }, corsHeaders);
       }
 
-      // 404
       return json({ error: 'Not found' }, corsHeaders, 404);
-
     } catch (err) {
       console.error(err);
       return json({ error: err.message }, corsHeaders, 500);
@@ -577,9 +528,451 @@ export default {
   }
 };
 
-// Helper: JSON response
 function json(data, headers, status = 200) {
   return new Response(JSON.stringify(data), { status, headers });
+}
+
+async function getProducts(env) {
+  const data = await env.PRODUCTS_KV.get('products_list');
+  return data ? JSON.parse(data) : [];
+}
+
+async function putProducts(env, products) {
+  await env.PRODUCTS_KV.put('products_list', JSON.stringify(products));
+}
+
+async function getCustomers(env) {
+  const data = await env.PRODUCTS_KV.get('customers_list');
+  return data ? JSON.parse(data) : [];
+}
+
+async function upsertCustomer(env, payload) {
+  const customers = await getCustomers(env);
+  const existing = customers.find(c => c.email === payload.email);
+  const now = new Date().toISOString();
+
+  const customer = {
+    id: existing ? existing.id : `cust_${Date.now()}`,
+    firstName: payload.firstName,
+    email: payload.email,
+    products: payload.products,
+    purchaseDate: payload.purchaseDate || now,
+    totalPrice: Number(payload.totalPrice || 0),
+    createdAt: existing ? existing.createdAt : now,
+    updatedAt: now
+  };
+
+  if (existing) {
+    const index = customers.findIndex(c => c.id === existing.id);
+    customers[index] = customer;
+  } else {
+    customers.push(customer);
+  }
+
+  await env.PRODUCTS_KV.put('customers_list', JSON.stringify(customers));
+  return customer;
+}
+
+function resolveProductsFromCart(cartItems, allProducts) {
+  return cartItems.map(item => {
+    const product = allProducts.find(p => p.id === item.id);
+    if (!product) {
+      throw new Error(`Product ${item.id} not found`);
+    }
+    return product;
+  });
+}
+
+async function sendProductDeliveryEmail(env, { email, firstName, products, sourceLabel }) {
+  const attachments = [];
+  for (const product of products) {
+    const attachment = await resolveAttachmentForProduct(product);
+    if (attachment) attachments.push(attachment);
+  }
+
+  const html = buildDeliveryEmailHtml({
+    firstName,
+    products,
+    year: new Date().getFullYear()
+  });
+
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      from: 'Invoice from Cirkle <invoices.finance@departments.cirkledevelopment.co.uk>',
+      to: email,
+      reply_to: 'info@cirkledevelopment.co.uk',
+      subject: 'Your Products are ready!',
+      html,
+      text: `Hello ${firstName || 'user'}, your products are ready. Please check the attached files and product details in this email.`,
+      attachments
+    })
+  });
+
+  const result = await response.json();
+  if (!response.ok) {
+    return { success: false, source: sourceLabel, error: result };
+  }
+
+  return {
+    success: true,
+    source: sourceLabel,
+    email,
+    attachmentsCount: attachments.length,
+    id: result.id || null
+  };
+}
+
+async function resolveAttachmentForProduct(product) {
+  const file = product.productFile || product.file || null;
+
+  if (file && typeof file === 'object' && file.base64) {
+    return {
+      filename: file.fileName || `${slugify(product.title || 'product')}.rbxm`,
+      content: file.base64
+    };
+  }
+
+  if (typeof file === 'string' && file.startsWith('http')) {
+    try {
+      const response = await fetch(file);
+      if (!response.ok) return null;
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      const extension = guessExtension(file, response.headers.get('content-type'));
+      return {
+        filename: `${slugify(product.title || 'product')}.${extension}`,
+        content: bytesToBase64(bytes)
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  if (typeof product.productFileBase64 === 'string' && product.productFileBase64) {
+    return {
+      filename: product.productFileName || `${slugify(product.title || 'product')}.rbxm`,
+      content: product.productFileBase64
+    };
+  }
+
+  return null;
+}
+
+function buildDeliveryEmailHtml({ firstName, products, year }) {
+  const cardsHtml = products.map(product => `
+    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom:12px;background:#ffffff;border-radius:8px;border:1px solid #c8c8c8;overflow:hidden">
+      <tbody>
+        <tr>
+          <td style="padding:12px">
+            ${product.coverImage ? `<img src="${escapeHtml(product.coverImage)}" alt="${escapeHtml(product.title || 'Product image')}" width="100%" style="display:block;max-width:100%;border-radius:6px;border:none;outline:none;text-decoration:none;margin-bottom:10px" />` : ''}
+            <p style="margin:0;padding:0;font-size:18px;font-weight:700;color:#1b1b1b">${escapeHtml(product.title || 'Product')}</p>
+            <p style="margin:8px 0 0 0;padding:0;font-size:14px;color:#565656;line-height:1.5">${escapeHtml(product.description || 'No description provided.')}</p>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  `).join('');
+
+  return `
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html dir="ltr" lang="en">
+  <head>
+    <meta content="width=device-width" name="viewport" />
+    <link rel="preload" as="image" href="https://resend-attachments.s3.amazonaws.com/76f65c91-98dd-4150-88da-5f6bd2432b43" />
+    <meta content="text/html; charset=UTF-8" http-equiv="Content-Type" />
+    <meta name="x-apple-disable-message-reformatting" />
+    <meta content="IE=edge" http-equiv="X-UA-Compatible" />
+    <meta content="telephone=no,address=no,email=no,date=no,url=no" name="format-detection" />
+  </head>
+  <body>
+    <table border="0" width="100%" cellpadding="0" cellspacing="0" role="presentation" align="center">
+      <tbody>
+        <tr>
+          <td>
+            <table align="center" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Roboto','Oxygen','Ubuntu','Cantarell','Fira Sans','Droid Sans','Helvetica Neue',sans-serif;font-size:1.0769230769230769em;min-height:100%;line-height:155%">
+              <tbody>
+                <tr>
+                  <td>
+                    <table align="left" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="align:left;width:100%;padding-left:0;padding-right:0;line-height:155%;max-width:600px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Roboto','Oxygen','Ubuntu','Cantarell','Fira Sans','Droid Sans','Helvetica Neue',sans-serif">
+                      <tbody>
+                        <tr>
+                          <td>
+                            <img alt="Finance Department logo with stylized curved lines and vertical separator." src="https://resend-attachments.s3.amazonaws.com/76f65c91-98dd-4150-88da-5f6bd2432b43" style="display:block;outline:none;border:none;text-decoration:none;max-width:100%;border-radius:8px" width="100%" />
+                            <p style="margin:0;padding:0;font-size:50px;padding-top:0.5em;padding-bottom:0.5em;text-align:center"><strong>Your Products are ready!</strong></p>
+                            <p style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em;text-align:center"><span>Hello, ${escapeHtml(firstName || 'user')}</span></p>
+                            <p style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em;text-align:center">
+                              <span>Thank you for purchasing from Cirkle Development. Attached in this email is the RBXM file(s) for the product(s) you have ordered, See below for the product cards...</span>
+                            </p>
+                            <p style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em"><br /></p>
+                            <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="padding:10px 20px 10px 20px;box-sizing:border-box;background-color:#dbdbdb;border-radius:5px;border-width:1px">
+                              <tbody>
+                                <tr>
+                                  <td>
+                                    ${cardsHtml || '<p style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em;color:#6f6f6f">No product cards available.</p>'}
+                                  </td>
+                                </tr>
+                              </tbody>
+                            </table>
+                            <p style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em"><br /></p>
+                            <hr class="divider" style="width:100%;border:none;border-top:1px solid #eaeaea;padding-bottom:1em;border-width:2px" />
+                            <p style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em;color:#000000">
+                              <span style="color:#898989">© Cirkle Development, ${year} | </span>
+                              <span style="color:#898989"><a href="https://shop.cirkledevelopment.co.uk/" rel="noopener noreferrer nofollow" style="color:#202326;text-decoration-line:none;text-decoration:underline" target="_blank">https://shop.cirkledevelopment.co.uk/</a></span>
+                            </p>
+                            <p style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em">
+                              <span style="color:#898989"><a href="https://x.com/@cirkledev" rel="noopener noreferrer nofollow" style="color:#0a0b0b;text-decoration-line:none;text-decoration:underline" target="_blank">Twitter</a></span>
+                              <span style="color:#898989"> || </span>
+                              <span style="color:#898989"><a href="https://tiktok.com/@cirkledev" rel="noopener noreferrer nofollow" style="color:#000000;text-decoration-line:none;text-decoration:underline" target="_blank">Tiktok</a></span>
+                              <span style="color:#898989"> || </span>
+                              <span style="color:#898989"><a href="https://discord.gg/2452XzVPZd" rel="noopener noreferrer nofollow" style="color:#000000;text-decoration-line:none;text-decoration:underline" target="_blank">Discord</a></span>
+                              <span style="color:#898989"> || </span>
+                              <span style="color:#898989"><a href="https://www.roblox.com/communities/8321615/Cirkle-Development#!/about" rel="noopener noreferrer nofollow" style="color:#000000;text-decoration-line:none;text-decoration:underline" target="_blank">Roblox</a></span>
+                              <span style="color:#898989"> || </span>
+                              <span style="color:#898989"><a href="https://instagram.com/cirkledev" rel="noopener noreferrer nofollow" style="color:#000000;text-decoration-line:none;text-decoration:underline" target="_blank">Instagram</a></span>
+                              <span style="color:#898989"> || </span>
+                              <span style="color:#898989"><a href="https://www.youtube.com/@cirkledev" rel="noopener noreferrer nofollow" style="color:#000000;text-decoration-line:none;text-decoration:underline" target="_blank">Youtube</a></span>
+                            </p>
+                            <p style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em;color:#898989">
+                              <span>Please do not reply to this email. It is from an unmonitored email. For support, please email info@cirkledevelopment.co.uk. This email is strictly for the recipient and is marked as confidential. Please do not share with anyone. Your payment details are NOT recorded and therefore cannot be retrieved by us. Please contact </span>
+                              <span><a href="https://stripe.com" rel="noopener noreferrer nofollow" style="color:#898989;text-decoration-line:none;text-decoration:underline" target="_blank">stripe.com</a></span>
+                              <span> Please note that we are not affiliated with Stripe.</span>
+                            </p>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </body>
+</html>`;
+}
+
+function buildVerificationEmailHtml({ code, year }) {
+  return `
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html dir="ltr" lang="en">
+  <head>
+    <meta content="width=device-width" name="viewport" />
+    <link rel="preload" as="image" href="https://resend-attachments.s3.amazonaws.com/76f65c91-98dd-4150-88da-5f6bd2432b43" />
+    <meta content="text/html; charset=UTF-8" http-equiv="Content-Type" />
+    <meta name="x-apple-disable-message-reformatting" />
+    <meta content="IE=edge" http-equiv="X-UA-Compatible" />
+    <meta content="telephone=no,address=no,email=no,date=no,url=no" name="format-detection" />
+  </head>
+  <body>
+    <table border="0" width="100%" cellpadding="0" cellspacing="0" role="presentation" align="center">
+      <tbody>
+        <tr>
+          <td>
+            <table align="center" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Roboto','Oxygen','Ubuntu','Cantarell','Fira Sans','Droid Sans','Helvetica Neue',sans-serif;font-size:1.0769230769230769em;min-height:100%;line-height:155%">
+              <tbody>
+                <tr>
+                  <td>
+                    <table align="left" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="align:left;width:100%;padding-left:0;padding-right:0;line-height:155%;max-width:600px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Roboto','Oxygen','Ubuntu','Cantarell','Fira Sans','Droid Sans','Helvetica Neue',sans-serif">
+                      <tbody>
+                        <tr>
+                          <td>
+                            <img alt="Cirkle logo" src="https://resend-attachments.s3.amazonaws.com/76f65c91-98dd-4150-88da-5f6bd2432b43" style="display:block;outline:none;border:none;text-decoration:none;max-width:100%;border-radius:8px" width="100%" />
+                            <p style="margin:0;padding:0;font-size:44px;padding-top:0.5em;padding-bottom:0.5em;text-align:center"><strong>Verify Your Account</strong></p>
+                            <p style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em;text-align:center">
+                              <span>Use the one-time code below to continue to your account.</span>
+                            </p>
+                            <p style="margin:16px 0;padding:16px 0;text-align:center;background:#dbdbdb;border-radius:8px;border:1px solid #cecece;font-family:monospace;font-size:30px;letter-spacing:4px;color:#1d1d1d"><strong>${escapeHtml(code)}</strong></p>
+                            <p style="margin:0;padding:0;font-size:1em;padding-top:0.3em;padding-bottom:0.5em;text-align:center;color:#666">This code expires in 15 minutes.</p>
+                            <hr class="divider" style="width:100%;border:none;border-top:1px solid #eaeaea;padding-bottom:1em;border-width:2px" />
+                            <p style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em;color:#000000">
+                              <span style="color:#898989">© Cirkle Development, ${year} | </span>
+                              <span style="color:#898989"><a href="https://shop.cirkledevelopment.co.uk/" rel="noopener noreferrer nofollow" style="color:#202326;text-decoration-line:none;text-decoration:underline" target="_blank">https://shop.cirkledevelopment.co.uk/</a></span>
+                            </p>
+                            <p style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em;color:#898989">
+                              Please do not reply to this email. It is from an unmonitored email. For support, please email info@cirkledevelopment.co.uk.
+                            </p>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </body>
+</html>`;
+}
+
+async function fulfillCheckoutSession(env, sessionId, providedSession = null) {
+  const fulfillmentKey = `fulfillment_${sessionId}`;
+  const already = await env.TRANSACTIONS_KV.get(fulfillmentKey);
+  if (already) {
+    return { success: true, alreadyFulfilled: true, sessionId };
+  }
+
+  const session = providedSession || await stripeAPI(env, 'GET', `/v1/checkout/sessions/${sessionId}`);
+  if (!session || session.error) {
+    return { success: false, error: session && session.error ? session.error.message : 'Session not found' };
+  }
+
+  const isPaid = session.payment_status === 'paid' || session.status === 'complete';
+  if (!isPaid) {
+    return { success: false, error: 'Session is not paid yet', sessionId };
+  }
+
+  const metadata = session.metadata || {};
+  const email = String((session.customer_details && session.customer_details.email) || session.customer_email || metadata.email || '').trim().toLowerCase();
+  const firstName = String(metadata.firstName || 'Customer').trim();
+  if (!email) {
+    return { success: false, error: 'No customer email found on session', sessionId };
+  }
+
+  const products = await getProducts(env);
+  const cartItems = safeJsonParse(metadata.cartItems, []);
+  const selectedProducts = resolveProductsFromCart(cartItems, products);
+
+  const customerProducts = selectedProducts.map(product => ({
+    id: product.id,
+    title: product.title,
+    description: product.description || '',
+    coverImage: product.coverImage || '',
+    price: Number(product.price || 0),
+    productFile: product.productFile || null,
+    file: product.file || null,
+    productFileBase64: product.productFileBase64 || null,
+    productFileName: product.productFileName || null
+  }));
+
+  const totalPrice = customerProducts.reduce((sum, product) => sum + Number(product.price || 0), 0);
+  await upsertCustomer(env, {
+    firstName,
+    email,
+    products: customerProducts,
+    purchaseDate: new Date().toISOString(),
+    totalPrice
+  });
+
+  for (const product of selectedProducts) {
+    product.purchases = (product.purchases || 0) + 1;
+    product.revenue = Number(product.revenue || 0) + Number(product.price || 0);
+  }
+  await putProducts(env, products);
+
+  const emailResult = await sendProductDeliveryEmail(env, {
+    email,
+    firstName,
+    products: customerProducts,
+    sourceLabel: 'fulfillment'
+  });
+
+  if (!emailResult.success) {
+    return { success: false, error: 'Payment captured but product email failed', details: emailResult };
+  }
+
+  await env.TRANSACTIONS_KV.put(fulfillmentKey, JSON.stringify({ at: new Date().toISOString(), email }), { expirationTtl: 60 * 60 * 24 * 365 });
+  return { success: true, alreadyFulfilled: false, sessionId, emailSent: true };
+}
+
+async function verifyStripeWebhookSignature(rawBody, signatureHeader, secret) {
+  if (!signatureHeader || !secret) return false;
+
+  const parts = signatureHeader.split(',').reduce((acc, item) => {
+    const [k, v] = item.split('=');
+    if (k && v) acc[k.trim()] = v.trim();
+    return acc;
+  }, {});
+
+  const timestamp = parts.t;
+  const signature = parts.v1;
+  if (!timestamp || !signature) return false;
+
+  const signedPayload = `${timestamp}.${rawBody}`;
+  const expectedSignature = await hmacSha256Hex(secret, signedPayload);
+  return timingSafeEqual(expectedSignature, signature);
+}
+
+async function hmacSha256Hex(secret, payload) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
+  const bytes = new Uint8Array(signature);
+  return Array.from(bytes).map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function timingSafeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let result = 0;
+  for (let i = 0; i < a.length; i++) {
+    result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return result === 0;
+}
+
+function safeJsonParse(value, fallback) {
+  try {
+    if (!value) return fallback;
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function escapeHtml(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function slugify(input) {
+  return String(input || 'product')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'product';
+}
+
+function guessExtension(fileUrl, contentType) {
+  if (String(contentType || '').includes('zip')) return 'zip';
+  if (String(contentType || '').includes('json')) return 'json';
+  if (String(contentType || '').includes('plain')) return 'txt';
+  if (String(contentType || '').includes('png')) return 'png';
+  if (String(contentType || '').includes('jpeg')) return 'jpg';
+  const clean = String(fileUrl || '').split('?')[0];
+  const name = clean.split('/').pop() || '';
+  const ext = name.includes('.') ? name.split('.').pop() : '';
+  return ext || 'rbxm';
+}
+
+function toBase64(text) {
+  const bytes = new TextEncoder().encode(text);
+  return bytesToBase64(bytes);
+}
+
+function bytesToBase64(bytes) {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
 }
 
 function generateMarketingKey() {
@@ -587,10 +980,8 @@ function generateMarketingKey() {
   return `CD_M${digits}`;
 }
 
-// Helper: Call Stripe REST API
 async function stripeAPI(env, method, endpoint, data = null) {
   const auth = btoa(`${env.STRIPE_SECRET_KEY}:`);
-  
   const options = {
     method,
     headers: {
@@ -604,23 +995,20 @@ async function stripeAPI(env, method, endpoint, data = null) {
   }
 
   const response = await fetch(`https://api.stripe.com${endpoint}`, options);
-  const result = await response.json();
-  
-  return result;
+  return await response.json();
 }
 
-// Helper: URL encode for Stripe API
 function urlEncode(obj, prefix = '') {
   const parts = [];
-  
+
   for (const key in obj) {
     const value = obj[key];
     const fullKey = prefix ? `${prefix}[${key}]` : key;
-    
+
     if (Array.isArray(value)) {
       value.forEach((item, index) => {
         const arrayKey = `${fullKey}[${index}]`;
-        if (typeof item === 'object') {
+        if (typeof item === 'object' && item !== null) {
           parts.push(urlEncode(item, arrayKey));
         } else {
           parts.push(`${encodeURIComponent(arrayKey)}=${encodeURIComponent(item)}`);
@@ -632,6 +1020,6 @@ function urlEncode(obj, prefix = '') {
       parts.push(`${encodeURIComponent(fullKey)}=${encodeURIComponent(value)}`);
     }
   }
-  
+
   return parts.join('&');
 }

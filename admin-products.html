@@ -259,77 +259,107 @@
     let products = [];
     let blogs = [];
     let marketingClients = [];
+    let customers = [];
     let editingProductId = null;
+    const loadedTabs = new Set();
 
-    function setStatus(id, msg, type='success'){
+    function toast(msg, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 2800);
+    }
+
+    function setStatus(id, msg, type = 'success') {
       const el = document.getElementById(id);
-      el.className = `status ${type}`;
+      if (!el) return;
+      el.className = `status-msg ${type}`;
       el.textContent = msg;
     }
 
-    function login(e){
+    function logout() {
+      location.reload();
+    }
+
+    function login(e) {
       e.preventDefault();
       const discordId = document.getElementById('discordId').value.trim();
       const pin = document.getElementById('pin').value.trim();
       const error = document.getElementById('loginError');
       const admin = ADMINS[discordId];
-      if(!admin){ error.style.display='block'; error.textContent='Discord ID not found'; return; }
-      if(admin.pin !== pin){ error.style.display='block'; error.textContent='Incorrect PIN'; return; }
-      document.getElementById('auth').style.display='none';
-      document.getElementById('dash').style.display='grid';
+      if (!admin) {
+        error.style.display = 'block';
+        error.textContent = 'Discord ID not found';
+        return;
+      }
+      if (admin.pin !== pin) {
+        error.style.display = 'block';
+        error.textContent = 'Incorrect PIN';
+        return;
+      }
+
+      document.getElementById('auth').style.display = 'none';
+      document.getElementById('dash').style.display = 'grid';
       document.getElementById('userName').textContent = admin.name;
-      initData();
+      toast(`Welcome back, ${admin.name}!`, 'info');
+      switchTab('products', document.querySelector('.nav-btn.active'));
     }
 
-    function logout(){ location.reload(); }
-
-    function switchTab(tab, btn){
-      document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
-      document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    function switchTab(tab, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
       document.getElementById(`tab-${tab}`).classList.add('active');
-      if(btn) btn.classList.add('active');
-      if(tab==='products') loadProducts();
-      if(tab==='analytics') loadAnalytics();
-      if(tab==='blogs') loadBlogs();
-      if(tab==='marketing') loadMarketingClients();
+      if (btn) btn.classList.add('active');
+
+      if (loadedTabs.has(tab)) return;
+      loadedTabs.add(tab);
+
+      if (tab === 'products') loadProducts();
+      if (tab === 'analytics') loadAnalytics();
+      if (tab === 'customers') loadCustomers();
+      if (tab === 'blogs') loadBlogs();
+      if (tab === 'marketing') loadMarketingClients();
     }
 
-    async function initData(){
-      await Promise.all([loadProducts(), loadAnalytics(), loadBlogs(), loadMarketingClients()]);
-    }
-
-    async function loadProducts(){
+    async function loadProducts() {
       const res = await fetch(`${API_URL}/products`);
       products = await res.json();
       const list = document.getElementById('productsList');
-      if(!products.length){ list.innerHTML = '<div class="row"><p>No products yet.</p></div>'; return; }
+      if (!products.length) {
+        list.innerHTML = '<div class="row"><p>No products yet.</p></div>';
+        return;
+      }
       list.innerHTML = products.map(p => `
         <div class="row">
           <div><h3>${p.title}</h3><p>€${Number(p.price || 0).toFixed(2)}</p></div>
           <div class="actions">
-            <button class="btn btn-secondary" onclick="editProduct('${p.id}')">Edit</button>
-            <button class="btn btn-danger" onclick="deleteProduct('${p.id}')">Delete</button>
+            <button class="btn btn-secondary btn-sm" onclick="editProduct('${p.id}')">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteProduct('${p.id}')">Delete</button>
           </div>
         </div>
       `).join('');
     }
 
-    function editProduct(id){
-      const p = products.find(x => x.id === id);
-      if(!p) return;
+    function editProduct(id) {
+      const product = products.find(item => item.id === id);
+      if (!product) return;
       editingProductId = id;
-      document.getElementById('pTitle').value = p.title || '';
-      document.getElementById('pPrice').value = p.price || '';
-      document.getElementById('pDescription').value = p.description || '';
-      document.getElementById('pCoverImage').value = p.coverImage || '';
+      document.getElementById('pTitle').value = product.title || '';
+      document.getElementById('pPrice').value = product.price || '';
+      document.getElementById('pDescription').value = product.description || '';
+      document.getElementById('pCoverImage').value = product.coverImage || '';
     }
 
-    function resetProductForm(){
+    function resetProductForm() {
       editingProductId = null;
-      ['pTitle','pPrice','pDescription','pCoverImage'].forEach(id=>document.getElementById(id).value='');
+      ['pTitle', 'pPrice', 'pDescription', 'pCoverImage'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
     }
 
-    async function saveProduct(){
+    async function saveProduct() {
       const payload = {
         title: document.getElementById('pTitle').value.trim(),
         price: parseFloat(document.getElementById('pPrice').value),
@@ -337,54 +367,149 @@
         coverImage: document.getElementById('pCoverImage').value.trim(),
         currency: 'EUR'
       };
-      if(!payload.title || !payload.price || !payload.description){ setStatus('productStatus', 'Title, price, and description are required', 'error'); return; }
+
+      if (!payload.title || Number.isNaN(payload.price) || !payload.description) {
+        toast('Title, valid price, and description are required', 'error');
+        return;
+      }
 
       setStatus('productStatus', 'Saving product...', 'loading');
       const endpoint = editingProductId ? `${API_URL}/products/${editingProductId}` : `${API_URL}/products`;
       const method = editingProductId ? 'PUT' : 'POST';
-      const res = await fetch(endpoint, { method, headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+      const res = await fetch(endpoint, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
       const data = await res.json();
-      if(!res.ok){ setStatus('productStatus', data.error || 'Failed to save', 'error'); return; }
+
+      if (!res.ok) {
+        toast(data.error || 'Failed to save product', 'error');
+        return;
+      }
+
       setStatus('productStatus', 'Product saved', 'success');
+      toast('Product saved successfully!');
       resetProductForm();
-      loadProducts();
+      await loadProducts();
     }
 
-    async function deleteProduct(id){
-      if(!confirm('Delete this product?')) return;
-      const res = await fetch(`${API_URL}/products/${id}`, { method:'DELETE' });
-      if(!res.ok){ alert('Failed to delete'); return; }
-      loadProducts();
+    async function deleteProduct(id) {
+      if (!confirm('Delete this product?')) return;
+      const res = await fetch(`${API_URL}/products/${id}`, { method: 'DELETE' });
+      if (!res.ok) {
+        toast('Failed to delete product', 'error');
+        return;
+      }
+      toast('Product deleted');
+      await loadProducts();
     }
 
-    async function loadAnalytics(){
+    async function loadAnalytics() {
       const res = await fetch(`${API_URL}/analytics`);
       const analytics = await res.json();
-      const totalViews = analytics.reduce((s,p)=>s+(p.views||0),0);
-      const totalPurchases = analytics.reduce((s,p)=>s+(p.purchases||0),0);
-      const totalRevenue = analytics.reduce((s,p)=>s+Number(p.revenue||0),0);
-      const totalDownloads = analytics.reduce((s,p)=>s+(p.downloads||0),0);
+      const totalViews = analytics.reduce((sum, item) => sum + (item.views || 0), 0);
+      const totalPurchases = analytics.reduce((sum, item) => sum + (item.purchases || 0), 0);
+      const totalRevenue = analytics.reduce((sum, item) => sum + Number(item.revenue || 0), 0);
+      const uniqueVisitors = totalViews;
+
       document.getElementById('aViews').textContent = totalViews;
       document.getElementById('aPurchases').textContent = totalPurchases;
       document.getElementById('aRevenue').textContent = `€${totalRevenue.toFixed(2)}`;
-      document.getElementById('aDownloads').textContent = totalDownloads;
+      document.getElementById('aUnique').textContent = uniqueVisitors;
+
       const list = document.getElementById('analyticsList');
-      if(!analytics.length){ list.innerHTML = '<div class="row"><p>No analytics yet.</p></div>'; return; }
-      list.innerHTML = analytics.map(a => `
-        <div class="row"><div><h3>${a.title}</h3><p>Views: ${a.views} · Purchases: ${a.purchases} · Revenue: €${Number(a.revenue).toFixed(2)}</p></div></div>
+      if (!analytics.length) {
+        list.innerHTML = '<div class="row"><p>No analytics yet.</p></div>';
+        return;
+      }
+
+      list.innerHTML = analytics.map(item => `
+        <div class="row"><div><h3>${item.title}</h3><p>Views: ${item.views} · Purchases: ${item.purchases} · Revenue: €${Number(item.revenue).toFixed(2)}</p></div></div>
       `).join('');
     }
 
-    function loadBlogs(){
-      try{ blogs = JSON.parse(localStorage.getItem(BLOGS_STORAGE_KEY) || '[]'); }catch(e){ blogs = []; }
+    async function loadCustomers() {
+      const list = document.getElementById('customersList');
+      try {
+        const res = await fetch(`${API_URL}/customers`);
+        if (!res.ok) throw new Error('Failed to load customers');
+        customers = await res.json();
+      } catch (error) {
+        customers = [];
+      }
+
+      if (!customers.length) {
+        list.innerHTML = '<div class="row"><p>No customers yet.</p></div>';
+        return;
+      }
+
+      list.innerHTML = customers.map(customer => `
+        <div class="row" onclick="showCustomerDetails('${customer.email}')">
+          <div>
+            <h3>${customer.firstName || 'Unknown'}</h3>
+            <p>${customer.email} · Status: <span style="color:#9ef2c8">Success</span></p>
+          </div>
+          <div class="actions">
+            <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); showCustomerDetails('${customer.email}')">View</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function showCustomerDetails(email) {
+      const customer = customers.find(item => item.email === email);
+      if (!customer) return;
+
+      const totalPrice = (customer.products || []).reduce((sum, item) => sum + Number(item.price || 0), 0);
+      document.getElementById('detailTitle').textContent = customer.firstName || 'Customer Details';
+      document.getElementById('detailBody').innerHTML = `
+        <div class="detail-item"><div class="detail-label">First Name</div><div class="detail-value">${customer.firstName || 'N/A'}</div></div>
+        <div class="detail-item"><div class="detail-label">Email</div><div class="detail-value">${customer.email || 'N/A'}</div></div>
+        <div class="detail-item"><div class="detail-label">Purchase Date</div><div class="detail-value">${customer.purchaseDate ? new Date(customer.purchaseDate).toLocaleString() : 'N/A'}</div></div>
+        <div class="detail-section">
+          <div class="detail-label">Products Purchased</div>
+          ${(customer.products || []).map(item => `
+            <div style="margin-top:8px;padding:8px;background:rgba(255,255,255,.03);border-radius:6px;border-left:2px solid #00b4ff">
+              <div style="font-size:.9rem;color:#fff;font-weight:500">${item.title || 'Unknown Product'}</div>
+              <div style="font-size:.85rem;color:#9ab9db;margin-top:4px">€${Number(item.price || 0).toFixed(2)}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="detail-item" style="margin-top:16px;padding-top:16px;border-top:1px solid rgba(255,255,255,.1)">
+          <div class="detail-label">Total Price</div>
+          <div class="detail-value" style="font-size:1.2rem;color:#9ef2c8">€${totalPrice.toFixed(2)}</div>
+        </div>
+      `;
+      document.getElementById('detailModal').classList.add('open');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.remove('open');
+    }
+
+    function loadBlogs() {
+      try {
+        blogs = JSON.parse(localStorage.getItem(BLOGS_STORAGE_KEY) || '[]');
+      } catch {
+        blogs = [];
+      }
+
       const list = document.getElementById('blogsList');
-      if(!blogs.length){ list.innerHTML = '<div class="row"><p>No blogs yet.</p></div>'; return; }
-      list.innerHTML = blogs.map(b => `
-        <div class="row"><div><h3>${b.title}</h3><p>${b.category || 'General'} · ${b.date || ''}</p></div><div class="actions"><button class="btn btn-danger" onclick="deleteBlog('${b.id}')">Delete</button></div></div>
+      if (!blogs.length) {
+        list.innerHTML = '<div class="row"><p>No blogs yet.</p></div>';
+        return;
+      }
+
+      list.innerHTML = blogs.map(blog => `
+        <div class="row">
+          <div><h3>${blog.title}</h3><p>${blog.category || 'General'} · ${blog.date || ''}</p></div>
+          <div class="actions"><button class="btn btn-danger btn-sm" onclick="deleteBlog('${blog.id}')">Delete</button></div>
+        </div>
       `).join('');
     }
 
-    function saveBlog(){
+    function saveBlog() {
       const blog = {
         id: `blog_${Date.now()}`,
         title: document.getElementById('bTitle').value.trim(),
@@ -393,39 +518,55 @@
         date: new Date().toISOString().split('T')[0],
         createdAt: new Date().toISOString()
       };
-      if(!blog.title || !blog.content){ setStatus('blogStatus', 'Title and content are required', 'error'); return; }
+
+      if (!blog.title || !blog.content) {
+        toast('Title and content are required', 'error');
+        return;
+      }
+
       blogs.unshift(blog);
       localStorage.setItem(BLOGS_STORAGE_KEY, JSON.stringify(blogs));
-      setStatus('blogStatus', 'Blog saved', 'success');
+      toast('Blog published successfully!');
       resetBlogForm();
       loadBlogs();
     }
 
-    function resetBlogForm(){ ['bTitle','bCategory','bContent'].forEach(id=>document.getElementById(id).value=''); }
+    function resetBlogForm() {
+      ['bTitle', 'bCategory', 'bContent'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+    }
 
-    function deleteBlog(id){
-      blogs = blogs.filter(b => b.id !== id);
+    function deleteBlog(id) {
+      blogs = blogs.filter(blog => blog.id !== id);
       localStorage.setItem(BLOGS_STORAGE_KEY, JSON.stringify(blogs));
+      toast('Blog deleted');
       loadBlogs();
     }
 
-    async function loadMarketingClients(){
+    async function loadMarketingClients() {
       const res = await fetch(`${API_URL}/marketing/clients`);
       const data = await res.json();
       marketingClients = data.clients || [];
+
       document.getElementById('mTotal').textContent = marketingClients.length;
-      document.getElementById('mActive').textContent = marketingClients.filter(c=>c.subscriptionStatus==='Active').length;
+      document.getElementById('mActive').textContent = marketingClients.filter(client => client.subscriptionStatus === 'Active').length;
+
       const list = document.getElementById('marketingClientsList');
-      if(!marketingClients.length){ list.innerHTML = '<div class="row"><p>No clients yet.</p></div>'; return; }
-      list.innerHTML = marketingClients.map(c => `
+      if (!marketingClients.length) {
+        list.innerHTML = '<div class="row"><p>No clients yet.</p></div>';
+        return;
+      }
+
+      list.innerHTML = marketingClients.map(client => `
         <div class="row">
-          <div><h3>${c.businessName}</h3><p>${c.businessEmail} · ${c.pricing}</p></div>
-          <div class="actions"><button class="btn btn-secondary" onclick="openClient('${c.id}')">Details</button></div>
+          <div><h3>${client.businessName}</h3><p>${client.businessEmail} · ${client.pricing}</p></div>
+          <div class="actions"><button class="btn btn-secondary btn-sm" onclick="openClient('${client.id}')">Details</button></div>
         </div>
       `).join('');
     }
 
-    async function createMarketingClient(){
+    async function createMarketingClient() {
       const payload = {
         businessName: document.getElementById('mBusinessName').value.trim(),
         discordServer: document.getElementById('mDiscordServer').value.trim(),
@@ -435,46 +576,75 @@
         discordUsername: document.getElementById('mDiscordUser').value.trim(),
         pricing: document.getElementById('mPricing').value
       };
-      const missing = Object.entries(payload).filter(([_,v])=>!v).map(([k])=>k);
-      if(missing.length){ setStatus('marketingStatus', `Missing fields: ${missing.join(', ')}`, 'error'); return; }
+
+      const missing = Object.entries(payload).filter(([, value]) => !value).map(([key]) => key);
+      if (missing.length) {
+        toast(`Missing fields: ${missing.join(', ')}`, 'error');
+        return;
+      }
+
       setStatus('marketingStatus', 'Creating client...', 'loading');
-      const res = await fetch(`${API_URL}/marketing/clients`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+      const res = await fetch(`${API_URL}/marketing/clients`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
       const data = await res.json();
-      if(!res.ok){ setStatus('marketingStatus', data.error || 'Failed to create', 'error'); return; }
-      setStatus('marketingStatus', 'Client created', 'success');
-      ['mBusinessName','mDiscordServer','mRobloxCommunity','mBusinessEmail','mRepName','mDiscordUser'].forEach(id=>document.getElementById(id).value='');
-      loadMarketingClients();
+
+      if (!res.ok) {
+        toast(data.error || 'Failed to create client', 'error');
+        return;
+      }
+
+      toast('Client created successfully!');
+      ['mBusinessName','mDiscordServer','mRobloxCommunity','mBusinessEmail','mRepName','mDiscordUser'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      await loadMarketingClients();
     }
 
-    function openClient(id){
-      const c = marketingClients.find(x=>x.id===id);
-      if(!c) return;
-      document.getElementById('detailTitle').textContent = c.businessName;
-      document.getElementById('detailBody').textContent = [
-        `Business Name: ${c.businessName}`,
-        `Business Email: ${c.businessEmail}`,
-        `Representative Name: ${c.representativeName}`,
-        `Discord Username: ${c.discordUsername}`,
-        `Discord Server: ${c.discordServer}`,
-        `Roblox Community: ${c.robloxCommunityLink}`,
-        `Pricing: ${c.pricing}`,
-        `Subscription Status: ${c.subscriptionStatus}`,
-        `License Key: ${c.key}`,
-        `Created: ${new Date(c.createdAt).toLocaleString()}`
-      ].join('\n');
-      document.getElementById('detailModal').style.display='flex';
+    function openClient(id) {
+      const client = marketingClients.find(item => item.id === id);
+      if (!client) return;
+
+      document.getElementById('detailTitle').textContent = client.businessName;
+      document.getElementById('detailBody').innerHTML = `
+        <div class="detail-item"><div class="detail-label">Business Name</div><div class="detail-value">${client.businessName}</div></div>
+        <div class="detail-item"><div class="detail-label">Business Email</div><div class="detail-value">${client.businessEmail}</div></div>
+        <div class="detail-item"><div class="detail-label">Representative Name</div><div class="detail-value">${client.representativeName}</div></div>
+        <div class="detail-item"><div class="detail-label">Discord Username</div><div class="detail-value">${client.discordUsername}</div></div>
+        <div class="detail-item"><div class="detail-label">Discord Server</div><div class="detail-value">${client.discordServer}</div></div>
+        <div class="detail-item"><div class="detail-label">Roblox Community</div><div class="detail-value">${client.robloxCommunityLink}</div></div>
+        <div class="detail-item"><div class="detail-label">Pricing</div><div class="detail-value">${client.pricing}</div></div>
+        <div class="detail-item"><div class="detail-label">Subscription Status</div><div class="detail-value">${client.subscriptionStatus}</div></div>
+        <div class="detail-item"><div class="detail-label">License Key</div><div class="detail-value" style="font-family:monospace;font-size:.85rem">${client.key}</div></div>
+        <div class="detail-item"><div class="detail-label">Created</div><div class="detail-value">${new Date(client.createdAt).toLocaleString()}</div></div>
+      `;
+      document.getElementById('detailModal').classList.add('open');
     }
 
-    function closeDetail(){ document.getElementById('detailModal').style.display='none'; }
-
-    async function seedTestProduct(){
+    async function seedTestProduct() {
       setStatus('productStatus', 'Seeding test product...', 'loading');
-      const res = await fetch(`${API_URL}/admin/seed-test-product`, { method:'POST' });
+      const res = await fetch(`${API_URL}/admin/seed-test-product`, { method: 'POST' });
       const data = await res.json();
-      if(!res.ok){ setStatus('productStatus', data.error || 'Failed to seed', 'error'); return; }
+      if (!res.ok) {
+        toast(data.error || 'Failed to seed test product', 'error');
+        return;
+      }
       setStatus('productStatus', 'Stripe test product ready', 'success');
-      loadProducts();
+      toast('Stripe test product ready!');
+      await loadProducts();
     }
+
+    async function resetAnalytics() {
+      if (!confirm('Clear all analytics data? This cannot be undone.')) return;
+      toast('Analytics clear endpoint is not wired yet', 'info');
+    }
+
+    document.addEventListener('click', function (event) {
+      const modal = document.getElementById('detailModal');
+      if (event.target === modal) closeDetailModal();
+    });
   </script>
 </body>
 </html>

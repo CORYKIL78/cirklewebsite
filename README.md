@@ -57,3 +57,32 @@ Fallback included:
 - Use Manual Product Fallback in admin to paste product JSON.
 
 For guaranteed sync reliability, keep product management in the Worker-backed admin flow.
+
+## Production Checklist (Stripe + Email Fulfillment)
+
+1. Configure Worker secrets (never commit secret values):
+
+```bash
+wrangler secret put STRIPE_SECRET_KEY
+wrangler secret put RESEND_API_KEY
+wrangler secret put STRIPE_WEBHOOK_SECRET
+```
+
+2. Stripe Dashboard webhook:
+- Endpoint URL: `https://cirkle-products-api.marcusray.workers.dev/stripe/webhook`
+- Events: `checkout.session.completed`
+- Copy signing secret to `STRIPE_WEBHOOK_SECRET`.
+
+3. Fulfillment smoke checks:
+- Complete a real test payment and confirm one email only is sent.
+- Reload success page with same `session_id` and confirm no duplicate send (idempotent fulfillment).
+- Confirm purchased files are attached and account purchases are visible in `account.html`.
+
+4. Deliverability baseline:
+- Ensure SPF, DKIM, and DMARC are configured for `departments.cirkledevelopment.co.uk`.
+- Keep sender addresses consistent:
+	- Invoices: `invoices.finance@departments.cirkledevelopment.co.uk`
+	- Account verification: `onlineaccount@departments.cirkledevelopment.co.uk`
+
+5. Security note:
+- If any secret was ever exposed in git history, rotate it immediately in provider dashboards and update Worker secrets.

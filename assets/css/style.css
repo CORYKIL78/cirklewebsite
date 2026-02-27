@@ -58,6 +58,7 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;background-image:
 .nav-inner{display:flex;align-items:center;justify-content:space-between;height:80px}
 .nav-brand{display:flex;align-items:center;gap:10px;font-size:1.25rem;font-weight:800;color:#fff;letter-spacing:-0.02em}
 .nav-brand .logo-icon{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#00b4ff,#0066ff);display:grid;place-items:center;font-weight:900;font-size:.9rem;color:#fff}
+.nav-brand .logo-icon img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
 .nav-links{display:flex;align-items:center;gap:8px}
 .nav-links>a,.nav-dropdown>button{padding:10px 16px;border-radius:10px;font-size:.9rem;font-weight:500;color:#90a4bf;border:none;background:none;transition:all .2s}
 .nav-links>a:hover,.nav-dropdown>button:hover,.nav-links>a.active{color:#fff;background:rgba(255,255,255,.05)}
@@ -166,6 +167,7 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;background-image:
 .footer-grid{display:grid;grid-template-columns:2fr repeat(4,1fr);gap:40px;margin-bottom:48px}
 .footer-brand{font-size:1.15rem;font-weight:800;color:#fff;margin-bottom:12px;display:flex;align-items:center;gap:8px}
 .footer-brand .logo-icon{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#00b4ff,#0066ff);display:grid;place-items:center;font-weight:900;font-size:.75rem;color:#fff}
+.footer-brand .logo-icon img{width:100%;height:100%;object-fit:cover;border-radius:8px;display:block}
 .footer-about{font-size:.88rem;color:#5a7a9a;line-height:1.7;max-width:280px}
 .footer-col h4{font-size:.85rem;font-weight:600;color:#fff;margin-bottom:16px;text-transform:uppercase;letter-spacing:.08em}
 .footer-col a{display:block;padding:4px 0;font-size:.88rem;color:#5a7a9a;transition:color .2s}
@@ -227,6 +229,7 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;background-image:
 .loading-screen.hidden{opacity:0;visibility:hidden;pointer-events:none}
 .loading-screen .loader-brand{font-size:1.5rem;font-weight:800;color:#fff;letter-spacing:-0.02em;display:flex;align-items:center;gap:10px}
 .loading-screen .loader-brand .logo-icon{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#00b4ff,#0066ff);display:grid;place-items:center;font-weight:900;font-size:1rem;color:#fff}
+.loading-screen .loader-brand .logo-icon img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
 .loading-screen .loader-text{color:#6cb8ff;font-size:1rem;font-weight:500;letter-spacing:.05em}
 .loading-screen .loader-bar{width:200px;height:3px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden}
 .loading-screen .loader-bar-inner{width:0%;height:100%;background:linear-gradient(90deg,#00b4ff,#0066ff,#7b61ff);border-radius:4px;animation:loaderFill 1.5s ease-in-out forwards}
@@ -276,7 +279,11 @@ html{scrollbar-width:thin;scrollbar-color:#0066ff #050d1a}
   .cta-banner{padding:40px 24px}
   .page-hero{padding:120px 0 40px}
 
-  .nav-links.mobile-open{display:flex;flex-direction:column;position:fixed;top:80px;left:0;right:0;bottom:0;background:rgba(5,13,26,.97);backdrop-filter:blur(20px);padding:24px;gap:4px;z-index:99;overflow-y:auto}
-  .nav-links.mobile-open>a,.nav-links.mobile-open .nav-dropdown>button{width:100%;text-align:left;padding:14px 16px;font-size:1rem}
-  .nav-links.mobile-open .dropdown-panel{position:static;transform:none;opacity:1;visibility:visible;background:rgba(0,0,0,.2);border:none;box-shadow:none;margin-top:4px}
+  body.mobile-menu-open{overflow:hidden}
+  .nav-links.mobile-open{display:flex;flex-direction:column;position:fixed;top:80px;left:0;right:0;bottom:0;background:rgba(5,13,26,.98);backdrop-filter:blur(20px);padding:16px 14px 28px;gap:8px;z-index:99;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .nav-links.mobile-open>a,.nav-links.mobile-open .nav-dropdown>button{width:100%;text-align:left;padding:14px 14px;font-size:1rem;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.02)}
+  .nav-links.mobile-open .nav-dropdown{width:100%}
+  .nav-links.mobile-open .nav-dropdown .dropdown-panel{display:none;position:static;transform:none;opacity:1;visibility:visible;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.08);box-shadow:none;margin-top:6px;border-radius:10px;padding:6px}
+  .nav-links.mobile-open .nav-dropdown.mobile-expanded .dropdown-panel{display:block}
+  .nav-links.mobile-open .dropdown-panel a{padding:10px 12px;border-radius:8px}
 }

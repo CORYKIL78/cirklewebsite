@@ -9,6 +9,7 @@
   var depth = location.pathname.replace(/^\//, "").split("/").filter(Boolean).length;
   var prefix = depth <= 1 ? "" : "../".repeat(depth - 1);
   function r(p) { return prefix + p; }
+  var logoUrl = "https://pe56d.s3.amazonaws.com/o_1iem9s6suksg13at1dfu1ja21e0c1i.png";
 
   var chevron = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l4 4 4-4"/></svg>';
 
@@ -20,7 +21,7 @@
       <div class="container">\
         <nav class="nav-inner">\
           <a class="nav-brand" href="' + r("") + '">\
-            <span class="logo-icon">CD</span> Cirkle Development\
+            <span class="logo-icon"><img src="' + logoUrl + '" alt="Cirkle logo" loading="eager" decoding="async" /></span> Cirkle Development\
           </a>\
           <div class="nav-links" id="navLinks">\
             <a href="' + r("") + '">Home</a>\
@@ -82,7 +83,7 @@
       <div class="container">\
         <div class="footer-grid">\
           <div>\
-            <div class="footer-brand"><span class="logo-icon">CD</span> Cirkle Development</div>\
+            <div class="footer-brand"><span class="logo-icon"><img src="' + logoUrl + '" alt="Cirkle logo" loading="lazy" decoding="async" /></span> Cirkle Development</div>\
             <p class="footer-about">Building immersive Roblox experiences, game systems, and developer tools for creators worldwide.</p>\
           </div>\
           <div class="footer-col">\
@@ -121,18 +122,58 @@
   /* --- Scroll: header background --- */
   var header = document.getElementById("mainHeader");
   if (header) {
-    window.addEventListener("scroll", function () {
-      header.classList.toggle("scrolled", window.scrollY > 40);
-    }, { passive: true });
-    header.classList.toggle("scrolled", window.scrollY > 40);
+    var ticking = false;
+    var onScroll = function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () {
+        header.classList.toggle("scrolled", window.scrollY > 40);
+        ticking = false;
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
   }
 
   /* --- Mobile toggle --- */
   var toggleBtn = document.getElementById("mobileToggle");
   var navLinks = document.getElementById("navLinks");
+  function closeMobileMenu() {
+    if (!navLinks) return;
+    navLinks.classList.remove("mobile-open");
+    document.body.classList.remove("mobile-menu-open");
+  }
   if (toggleBtn && navLinks) {
     toggleBtn.addEventListener("click", function () {
-      navLinks.classList.toggle("mobile-open");
+      var isOpen = navLinks.classList.toggle("mobile-open");
+      document.body.classList.toggle("mobile-menu-open", isOpen);
+    });
+
+    navLinks.querySelectorAll("a").forEach(function (link) {
+      link.addEventListener("click", closeMobileMenu);
+    });
+
+    navLinks.querySelectorAll(".nav-dropdown > button").forEach(function (button) {
+      button.addEventListener("click", function (event) {
+        if (!navLinks.classList.contains("mobile-open")) return;
+        event.preventDefault();
+        var parent = button.parentElement;
+        var isOpen = parent.classList.contains("mobile-expanded");
+        navLinks.querySelectorAll(".nav-dropdown").forEach(function (dd) {
+          dd.classList.remove("mobile-expanded");
+        });
+        if (!isOpen) parent.classList.add("mobile-expanded");
+      });
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") closeMobileMenu();
+    });
+
+    document.addEventListener("click", function (event) {
+      if (!navLinks.classList.contains("mobile-open")) return;
+      if (navLinks.contains(event.target) || toggleBtn.contains(event.target)) return;
+      closeMobileMenu();
     });
   }
 

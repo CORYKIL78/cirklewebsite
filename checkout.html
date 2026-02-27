@@ -15,72 +15,64 @@
     .orb:nth-child(3){width:380px;height:380px;left:34%;bottom:-140px;background:#7b61ff;animation-delay:-10s}
     @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-26px)}}
     @keyframes slideInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
-    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
-    @keyframes bounce{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
     @keyframes spin{to{transform:rotate(360deg)}}
 
-    .wrap{max-width:900px;margin:0 auto;padding:44px 20px 70px}
+    .wrap{max-width:920px;margin:0 auto;padding:44px 20px 70px}
     .top-actions{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px;gap:10px}
     .top-link{color:#86a7cb;text-decoration:none;font-size:.9rem;transition:.2s}
     .top-link:hover{color:#fff}
 
     .steps{display:flex;gap:12px;margin-bottom:32px;align-items:center;justify-content:center;flex-wrap:wrap}
-    .step{width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.2);display:grid;place-items:center;font-weight:700;transition:all .3s;position:relative}
+    .step{width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.2);display:grid;place-items:center;font-weight:700;transition:all .3s}
     .step.active{background:linear-gradient(135deg,#00b4ff,#0066ff);border-color:#0066ff;color:#fff;box-shadow:0 0 20px rgba(0,130,255,.4)}
     .step.completed{background:linear-gradient(135deg,#4ade80,#22c55e);border-color:#22c55e;color:#fff}
     .step.pending{color:#5a7a9a}
     .step-separator{width:20px;height:2px;background:rgba(255,255,255,.15)}
     .step-separator.active{background:linear-gradient(90deg,#00b4ff,#0066ff)}
 
-    .card{background:linear-gradient(180deg,rgba(10,22,45,.92),rgba(6,14,28,.94));border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:32px;box-shadow:0 35px 100px rgba(0,0,0,.45);animation:slideInUp .5s ease-out}
-    .card h2{color:#fff;font-size:1.4rem;margin-bottom:6px}
-    .card p{color:#86a7cb;font-size:.95rem;margin-bottom:24px}
-
+    .card{background:linear-gradient(180deg,rgba(10,22,45,.92),rgba(6,14,28,.94));border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:30px;box-shadow:0 35px 100px rgba(0,0,0,.45)}
     .section{display:none}
-    .section.active{display:block;animation:slideInUp .4s ease-out}
+    .section.active{display:block;animation:slideInUp .38s ease}
+    h2{color:#fff;font-size:1.4rem;margin-bottom:8px}
+    .subtitle{color:#86a7cb;font-size:.95rem;margin-bottom:20px}
 
-    .cart-item{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+    .cart-item{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
     .item-name{font-weight:600;color:#fff}
     .item-price{color:#00d4ff;font-weight:700}
 
-    .summary{margin-top:20px;border-top:1px solid rgba(255,255,255,.1);padding-top:14px}
+    .summary{margin-top:14px;border-top:1px solid rgba(255,255,255,.1);padding-top:12px}
     .row{display:flex;justify-content:space-between;margin-bottom:8px;color:#a6bfdc;font-size:.95rem}
-    .row.total{font-size:1.2rem;color:#fff;font-weight:700;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}
+    .row.total{font-size:1.18rem;color:#fff;font-weight:700;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}
 
     .field{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
     .field label{font-size:.78rem;color:#93b3d8;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
-    .field input,.field textarea{padding:12px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.25);color:#dcecff;outline:none;font-family:inherit}
-    .field input:focus,.field textarea:focus{border-color:#00b4ff;box-shadow:0 0 0 3px rgba(0,130,255,.18)}
+    .field input{padding:12px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.25);color:#dcecff;outline:none}
+    .field input:focus{border-color:#00b4ff;box-shadow:0 0 0 3px rgba(0,130,255,.18)}
 
-    .form-actions{display:flex;gap:10px;margin-top:24px}
+    .form-actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
     .btn{padding:12px 20px;border-radius:10px;border:none;cursor:pointer;font-weight:700;transition:.2s;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
     .btn-primary{background:linear-gradient(135deg,#00b4ff,#0066ff);color:#fff;flex:1}
     .btn-primary:hover{transform:translateY(-1px);box-shadow:0 14px 28px rgba(0,130,255,.35)}
     .btn-secondary{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);color:#d4e6fb;flex:1}
-    .btn-secondary:hover{background:rgba(255,255,255,.1)}
 
-    .alert{padding:12px;border-radius:10px;margin-bottom:16px;font-size:.92rem;display:none}
-    .error{background:rgba(255,0,100,.12);border:1px solid rgba(255,0,100,.28);color:#ff99c2}
-    .success{background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.28);color:#86f2a4}
-    .info{background:rgba(0,212,255,.12);border:1px solid rgba(0,212,255,.28);color:#a8e6ff}
+    .alert{display:none;padding:12px;border-radius:10px;margin:10px 0;font-size:.92rem}
+    .alert.error{background:rgba(255,0,100,.12);border:1px solid rgba(255,0,100,.28);color:#ff99c2}
+    .alert.info{background:rgba(0,212,255,.12);border:1px solid rgba(0,212,255,.28);color:#a8e6ff}
 
-    .loading{display:none;text-align:center}
-    .spinner{width:40px;height:40px;border:4px solid rgba(255,255,255,.15);border-top-color:#00d4ff;border-radius:50%;margin:0 auto 16px;animation:spin .8s linear infinite}
+    .stripe-box{padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.25)}
+    #card-errors{margin-top:8px;color:#ff99c2;font-size:.9rem}
+
+    .loading{display:none;text-align:center;padding:20px 0}
+    .spinner{width:40px;height:40px;border:4px solid rgba(255,255,255,.15);border-top-color:#00d4ff;border-radius:50%;margin:0 auto 16px;animation:spin .85s linear infinite}
 
     .thank-you{text-align:center}
-    .thank-you-icon{font-size:4rem;margin-bottom:16px;animation:bounce .6s ease-out}
-    .thank-you h1{font-size:2rem;margin-bottom:8px;color:#fff}
+    .thank-you h1{font-size:2rem;margin-bottom:10px;color:#fff}
     .thank-you p{color:#86a7cb;margin-bottom:12px;line-height:1.6}
-    .receipt-item{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:16px;text-align:left;margin-bottom:12px}
-    .receipt-item h3{font-size:.95rem;margin-bottom:4px}
-    .receipt-item p{font-size:.85rem;color:#7f9ebd}
-
     .privacy-note{background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.2);border-radius:10px;padding:12px;font-size:.85rem;color:#a6c7e0;margin-top:20px;line-height:1.6}
 
     @media (max-width:768px){
       .wrap{padding:24px 16px 50px}
       .card{padding:20px}
-      .steps{gap:8px}
       .step{width:32px;height:32px;font-size:.85rem}
     }
   </style>
@@ -95,97 +87,176 @@
     </div>
 
     <div class="steps">
-      <div class="step active" id="step1-dot">1</div>
-      <div class="step-separator"></div>
-      <div class="step pending" id="step2-dot">2</div>
-      <div class="step-separator"></div>
-      <div class="step pending" id="step3-dot">3</div>
-      <div class="step-separator"></div>
-      <div class="step pending" id="step4-dot">4</div>
-      <div class="step-separator"></div>
+      <div class="step active" id="step1-dot">1</div><div class="step-separator"></div>
+      <div class="step pending" id="step2-dot">2</div><div class="step-separator"></div>
+      <div class="step pending" id="step3-dot">3</div><div class="step-separator"></div>
+      <div class="step pending" id="step4-dot">4</div><div class="step-separator"></div>
       <div class="step pending" id="step5-dot">5</div>
     </div>
 
     <div class="card">
-      <!-- STEP 1: Review Cart -->
-      <div class="section active" id="step1">
+      <section class="section active" id="step1">
         <h2>Review Your Order</h2>
-        <p>Check the items in your basket and proceed when ready.</p>
+        <p class="subtitle">Check your cart items before continuing.</p>
         <div id="cartItems"></div>
         <div class="summary" id="cartSummary"></div>
+        <div class="alert error" id="error1"></div>
+        <div class="form-actions"><button class="btn btn-primary" onclick="goToStep(2)">Continue</button></div>
+      </section>
+
+      <section class="section" id="step2">
+        <h2>Your First Name</h2>
+        <p class="subtitle">We use this for your invoice and product delivery greeting.</p>
+        <div class="field"><label>First Name</label><input id="firstName" type="text" placeholder="Your first name" /></div>
+        <div class="alert error" id="error2"></div>
         <div class="form-actions">
+          <button class="btn btn-secondary" onclick="goToStep(1)">Back</button>
+          <button class="btn btn-primary" onclick="goToStep(3)">Continue</button>
+        </div>
+      </section>
+
+      <section class="section" id="step3">
+        <h2>Verify Your Email</h2>
+        <p class="subtitle">This verifies your account and links products to your email.</p>
+        <div class="field"><label>Email Address</label><input id="email" type="email" placeholder="you@example.com" /></div>
+        <div class="alert error" id="error3"></div>
+        <div class="form-actions">
+          <button class="btn btn-secondary" onclick="goToStep(2)">Back</button>
+          <button class="btn btn-primary" onclick="sendVerificationCode()">Send Code</button>
+        </div>
+      </section>
+
+      <section class="section" id="step4">
+        <h2>Enter Verification Code</h2>
+        <p class="subtitle">Check your email and enter the 6-digit code.</p>
+        <div class="field"><label>Verification Code</label><input id="verificationCode" type="text" maxlength="6" inputmode="numeric" placeholder="123456" /></div>
+        <div class="alert info" id="verifyInfo" style="display:block">Code expires in 15 minutes.</div>
+        <div class="alert error" id="error4"></div>
+        <div class="form-actions">
+          <button class="btn btn-secondary" onclick="goToStep(3)">Back</button>
+          <button class="btn btn-primary" onclick="verifyCode()">Verify</button>
+        </div>
+      </section>
+
+      <section class="section" id="step5">
+        <h2>Secure Payment</h2>
+        <p class="subtitle">Payment handled securely by Stripe.</p>
+        <div class="stripe-box" id="card-element"></div>
+        <div id="card-errors"></div>
+        <div class="summary" id="finalSummary"></div>
+        <div class="alert error" id="error5"></div>
+        <div class="form-actions">
+          <button class="btn btn-secondary" onclick="goToStep(4)">Back</button>
+          <button class="btn btn-primary" id="payBtn" onclick="processPayment()">Pay with Stripe</button>
+        </div>
+      </section>
+
+      <section class="section" id="stepThankYou">
+        <div class="thank-you">
+          <h1>Thank You!</h1>
+          <p>Your payment is complete and we are preparing your products and receipt.</p>
+          <p>Redirecting... please wait</p>
+          <div class="privacy-note">💳 <strong>Privacy:</strong> We do NOT store credit card details. Payment is securely processed by Stripe.</div>
+        </div>
+      </section>
+
+      <div class="loading" id="loadingState">
+        <div class="spinner"></div>
+        <p style="color:#7ea0c3" id="loadingText">Processing...</p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const API_URL = 'https://cirkle-products-api.marcusray.workers.dev';
+    let stripe, elements, cardElement;
+    let cart = [];
     let currentStep = 1;
-    let verificationCode = null;
-    let verifiedEmail = null;
+    let verifiedEmail = '';
+    let verifiedToken = '';
+
+    function safeCart() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem('cirkle_cart') || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
 
     window.addEventListener('load', async () => {
+      cart = safeCart();
+      displayCart();
       try {
         const configRes = await fetch(`${API_URL}/config`);
         const config = await configRes.json();
-        STRIPE_KEY = config.stripePublishableKey;
-        initStripe();
-        displayCart();
-      } catch (err) {
-        showError('Failed to initialize payment system', 1);
+        stripe = Stripe(config.stripePublishableKey);
+        elements = stripe.elements();
+        cardElement = elements.create('card');
+        cardElement.mount('#card-element');
+        cardElement.on('change', event => {
+          document.getElementById('card-errors').textContent = event.error ? event.error.message : '';
+        });
+      } catch {
+        showError('Unable to initialize Stripe.', 5);
       }
     });
-
-    function initStripe() {
-      stripe = Stripe(STRIPE_KEY);
-      elements = stripe.elements();
-      cardElement = elements.create('card');
-      cardElement.mount('#card-element');
-      cardElement.on('change', event => {
-        document.getElementById('card-errors').textContent = event.error ? event.error.message : '';
-      });
-    }
 
     function displayCart() {
       if (!cart.length) {
         document.getElementById('cartItems').innerHTML = '<p style="color:#86a7cb;text-align:center;padding:16px">Your basket is empty. <a href="/products" style="color:#00d4ff">Browse products</a></p>';
         return;
       }
-
       let subtotal = 0;
       document.getElementById('cartItems').innerHTML = cart.map(item => {
-        const price = parseFloat(item.price || 0);
+        const price = Number(item.price || 0);
         subtotal += price;
         return `<div class="cart-item"><div class="item-name">${item.title}</div><div class="item-price">€${price.toFixed(2)}</div></div>`;
       }).join('');
 
-      const tax = subtotal * 0.19;
-      const total = subtotal + tax;
-      document.getElementById('cartSummary').innerHTML = `
-        <div class="row"><span>Subtotal</span><span>€${subtotal.toFixed(2)}</span></div>
-        <div class="row"><span>Tax (19%)</span><span>€${tax.toFixed(2)}</span></div>
-        <div class="row total"><span>Total</span><span>€${total.toFixed(2)}</span></div>
-      `;
+      document.getElementById('cartSummary').innerHTML = `<div class="row total"><span>Total</span><span>€${subtotal.toFixed(2)}</span></div>`;
       document.getElementById('finalSummary').innerHTML = document.getElementById('cartSummary').innerHTML;
     }
 
-    function goToStep(num) {
-      if (num === 2 && !cart.length) {
-        showError('Please add items to your basket', 1);
-        return;
+    function updateSteps() {
+      document.querySelectorAll('.section').forEach(section => section.classList.remove('active'));
+      document.getElementById(`step${currentStep}`).classList.add('active');
+      for (let i = 1; i <= 5; i++) {
+        const dot = document.getElementById(`step${i}-dot`);
+        dot.className = i === currentStep ? 'step active' : (i < currentStep ? 'step completed' : 'step pending');
       }
-      if (num === 3) {
-        const firstName = document.getElementById('firstName').value.trim();
-        if (!firstName) {
-          showError('Please enter your first name', 2);
-          return;
-        }
-      }
-      currentStep = num;
+      document.querySelectorAll('.step-separator').forEach((sep, index) => {
+        sep.className = index < currentStep - 1 ? 'step-separator active' : 'step-separator';
+      });
+    }
+
+    function showError(message, step) {
+      const el = document.getElementById(`error${step}`);
+      if (!el) return;
+      el.textContent = message;
+      el.style.display = 'block';
+    }
+
+    function clearError(step) {
+      const el = document.getElementById(`error${step}`);
+      if (el) el.style.display = 'none';
+    }
+
+    function goToStep(step) {
+      clearError(currentStep);
+      if (step === 2 && !cart.length) return showError('Your cart is empty.', 1);
+      if (step === 3 && !document.getElementById('firstName').value.trim()) return showError('Please enter first name.', 2);
+      if (step === 5 && !verifiedEmail) return showError('Email verification required.', 4);
+      currentStep = step;
       updateSteps();
     }
 
     async function sendVerificationCode() {
+      clearError(3);
       const email = document.getElementById('email').value.trim();
-      if (!email) {
-        showError('Please enter your email', 3);
-        return;
-      }
+      if (!email) return showError('Please enter your email.', 3);
 
+      document.getElementById('loadingText').textContent = 'Sending verification code...';
       document.getElementById('loadingState').style.display = 'block';
       try {
         const res = await fetch(`${API_URL}/send-verification`, {
@@ -194,242 +265,76 @@
           body: JSON.stringify({ email })
         });
         const data = await res.json();
-        if (data.error) throw new Error(data.error);
-
-        verificationCode = data.code;
+        if (!res.ok) throw new Error(data.error || 'Failed to send code');
         verifiedEmail = email;
-        document.getElementById('emailDisplay').textContent = email;
-        document.getElementById('loadingState').style.display = 'none';
         currentStep = 4;
         updateSteps();
-      } catch (err) {
+      } catch (error) {
+        showError(error.message || 'Failed to send code', 3);
+      } finally {
         document.getElementById('loadingState').style.display = 'none';
-        showError('Failed to send verification code: ' + err.message, 3);
       }
     }
 
-    function verifyCode() {
-      const entered = document.getElementById('verificationCode').value.trim();
-      if (!entered) {
-        showError('Please enter the verification code', 4);
-        return;
+    async function verifyCode() {
+      clearError(4);
+      const code = document.getElementById('verificationCode').value.trim();
+      if (code.length !== 6) return showError('Enter the full 6-digit code.', 4);
+
+      document.getElementById('loadingText').textContent = 'Verifying email...';
+      document.getElementById('loadingState').style.display = 'block';
+      try {
+        const res = await fetch(`${API_URL}/auth/verify-code`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: verifiedEmail, code })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Invalid code');
+        verifiedToken = data.token || '';
+        currentStep = 5;
+        updateSteps();
+      } catch (error) {
+        showError(error.message || 'Verification failed', 4);
+      } finally {
+        document.getElementById('loadingState').style.display = 'none';
       }
-      if (entered !== String(verificationCode)) {
-        showError('Invalid verification code', 4);
-        return;
-      }
-      currentStep = 5;
-      updateSteps();
     }
 
     async function processPayment() {
+      clearError(5);
+      if (!stripe || !cardElement) return showError('Stripe is not ready yet.', 5);
+
       const payBtn = document.getElementById('payBtn');
       payBtn.disabled = true;
+      document.getElementById('loadingText').textContent = 'Creating secure checkout...';
+      document.getElementById('loadingState').style.display = 'block';
 
       try {
-        const { token } = await stripe.createToken(cardElement);
-        if (!token) throw new Error('Failed to create payment token');
-
-        document.getElementById('loadingState').style.display = 'block';
-        document.getElementById('step5').style.display = 'none';
-
-        const firstName = document.getElementById('firstName').value.trim();
-        const email = verifiedEmail;
-
+        const firstName = document.getElementById('firstName').value.trim() || 'Customer';
         const res = await fetch(`${API_URL}/checkout`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             firstName,
-            email,
+            email: verifiedEmail,
             cartItems: cart,
-            token: token.id
+            verificationToken: verifiedToken
           })
         });
-
         const data = await res.json();
-        if (data.error) throw new Error(data.error);
+        if (!res.ok) throw new Error(data.error || 'Checkout initialization failed');
 
-        // Show thank you
-        document.getElementById('loadingState').style.display = 'none';
-        showThankYou(data.orderId, email, cart);
-      } catch (err) {
-        document.getElementById('loadingState').style.display = 'none';
-        document.getElementById('step5').style.display = 'block';
-        payBtn.disabled = false;
-        showError('Payment failed: ' + err.message, 5);
-      }
-    }
-
-    function showThankYou(orderId, email, items) {
-      document.getElementById('stepThankYou').style.display = 'block';
-      document.getElementById('orderId').textContent = orderId;
-      document.getElementById('receiptEmail').textContent = email;
-
-      let subtotal = 0;
-      document.getElementById('purchasedItems').innerHTML = items.map(item => {
-        const price = parseFloat(item.price || 0);
-        subtotal += price;
-        return `<p style="margin:6px 0">• ${item.title} — <strong>€${price.toFixed(2)}</strong></p>`;
-      }).join('');
-
-      const tax = subtotal * 0.19;
-      const total = subtotal + tax;
-      document.getElementById('totalPaid').textContent = `€${total.toFixed(2)}`;
-
-      let countdown = 5;
-      const timer = setInterval(() => {
-        document.getElementById('redirectCountdown').textContent = countdown;
-        countdown--;
-        if (countdown < 0) {
-          clearInterval(timer);
-          localStorage.removeItem('cirkle_cart');
-          window.location.href = '/';
-        }
-      }, 1000);
-    }
-
-    function updateSteps() {
-      const sections = document.querySelectorAll('.section');
-      sections.forEach((s, i) => s.style.display = 'none');
-      document.getElementById(`step${currentStep}`).style.display = 'block';
-
-      for (let i = 1; i <= 5; i++) {
-        const dot = document.getElementById(`step${i}-dot`);
-        if (i === currentStep) {
-          dot.className = 'step active';
-        } else if (i < currentStep) {
-          dot.className = 'step completed';
-        } else {
-          dot.className = 'step pending';
-        }
-      }
-
-      const seps = document.querySelectorAll('.step-separator');
-      seps.forEach((s, i) => {
-        s.className = 'step-separator' + (i < currentStep - 1 ? ' active' : '');
-      });
-    }
-
-    function showError(msg, step) {
-      const el = document.getElementById(`error${step}`);
-      if (el) {
-        el.textContent = msg;
-        el.style.display = 'block';
-      }
-    }   <p style="color:#86a7cb;margin-top:24px;margin-bottom:0">Your products are stored on your account. You can access them anytime from your dashboard.</p>
-
-          <div class="privacy-note">
-            💳 <strong>Privacy:</strong> We do NOT store your credit card details. Payment is processed securely by Stripe. We only store your email address and purchased products on your account.
-          </div>
-
-          <p style="color:#5a7a9a;margin-top:24px;font-size:.95rem">Redirecting to home in <span id="redirectCountdown">5</span> seconds...</p>
-        </div>
-      </div>
-
-      <!-- LOADING STATE -->
-      <div class="loading" id="loadingState">
-        <div class="spinner"></div>
-        <p style="color:#7ea0c3">Processing...</p>
-      </div>
-    </div>
-  </main>
-
-  <script>
-    const API_URL = 'https://cirkle-products-api.marcusray.workers.dev';
-    let stripe, elements, cardElement;
-    let cart = JSON.parse(localStorage.getItem('cirkle_cart')) || [];
-    let STRIPE_KEY = null;
-
-    window.addEventListener('load', async () => {
-      try {
-        const configRes = await fetch(`${API_URL}/config`);
-        const config = await configRes.json();
-        STRIPE_KEY = config.stripePublishableKey;
-        initStripe();
-        displayCart();
-      } catch (err) {
-        showError('Failed to initialize payment system');
-      }
-    });
-
-    function showError(msg){
-      const el = document.getElementById('errorMessage');
-      el.textContent = msg;
-      el.style.display = 'block';
-    }
-
-    function initStripe() {
-      stripe = Stripe(STRIPE_KEY);
-      elements = stripe.elements();
-      cardElement = elements.create('card');
-      cardElement.mount('#card-element');
-      cardElement.on('change', event => {
-        document.getElementById('card-errors').textContent = event.error ? event.error.message : '';
-      });
-    }
-
-    function displayCart() {
-      if (!cart.length) {
-        document.getElementById('cartItems').innerHTML = 'Your basket is empty. <a href="/products" style="color:#9ed4ff">Browse products</a>';
-        document.getElementById('checkoutForm').style.display = 'none';
-        document.getElementById('cartSummary').style.display = 'none';
-        return;
-      }
-
-      document.getElementById('checkoutForm').style.display = 'block';
-      document.getElementById('cartSummary').style.display = 'block';
-
-      let subtotal = 0;
-      document.getElementById('cartItems').innerHTML = cart.map(item => {
-        const price = parseFloat(item.price || 0);
-        subtotal += price;
-        return `
-          <div class="cart-item">
-            <div>
-              <div class="item-title">${item.title}</div>
-              <div class="item-price">€${price.toFixed(2)}</div>
-            </div>
-            <button class="btn-remove" onclick="removeFromCart('${item.id}')">Remove</button>
-          </div>
-        `;
-      }).join('');
-
-      const tax = subtotal * 0.19;
-      const total = subtotal + tax;
-      document.getElementById('subtotal').textContent = `€${subtotal.toFixed(2)}`;
-      document.getElementById('tax').textContent = `€${tax.toFixed(2)}`;
-      document.getElementById('total').textContent = `€${total.toFixed(2)}`;
-    }
-
-    function removeFromCart(productId) {
-      cart = cart.filter(item => item.id !== productId);
-      localStorage.setItem('cirkle_cart', JSON.stringify(cart));
-      displayCart();
-    }
-
-    document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const email = document.getElementById('email').value;
-
-      document.getElementById('loadingState').style.display = 'block';
-      document.getElementById('checkoutForm').style.display = 'none';
-
-      try {
-        const response = await fetch(`${API_URL}/checkout`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ cartItems: cart, email })
-        });
-        const data = await response.json();
-        if (data.error) throw new Error(data.error);
+        document.getElementById('step5').classList.remove('active');
+        document.getElementById('stepThankYou').classList.add('active');
         window.location.href = data.url;
-      } catch (err) {
+      } catch (error) {
+        showError(error.message || 'Payment failed', 5);
+      } finally {
         document.getElementById('loadingState').style.display = 'none';
-        document.getElementById('checkoutForm').style.display = 'block';
-        showError(err.message || 'Checkout failed');
+        payBtn.disabled = false;
       }
-    });
+    }
   </script>
 </body>
 </html>

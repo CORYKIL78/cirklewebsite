@@ -44,6 +44,13 @@
     .loading{display:none;text-align:center;margin:18px 0}
     .spinner{width:26px;height:26px;border:3px solid rgba(255,255,255,.15);border-top-color:#00d4ff;border-radius:50%;margin:0 auto 8px;animation:spin .9s linear infinite}
     @keyframes spin{to{transform:rotate(360deg)}}
+    .verify-overlay{position:fixed;inset:0;background:rgba(5,13,26,.88);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:1200;padding:20px}
+    .verify-overlay.show{display:flex}
+    .verify-card{width:min(420px,100%);background:linear-gradient(180deg,rgba(10,22,45,.95),rgba(6,14,28,.96));border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.4)}
+    .verify-card h3{color:#fff;font-size:1.2rem;margin-bottom:8px}
+    .verify-card p{color:#9ab7d8;font-size:.95rem}
+    .pulse-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#00d4ff;margin-left:6px;animation:pulseDot 1s infinite}
+    @keyframes pulseDot{0%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.2)}100%{opacity:.3;transform:scale(.8)}}
 
     .purchase-list{margin-top:18px;display:grid;gap:12px}
     .purchase-item{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;animation:fadeIn .4s ease}
@@ -116,6 +123,14 @@
       </div>
     </section>
   </main>
+
+  <div class="verify-overlay" id="verifyOverlay" aria-live="polite">
+    <div class="verify-card">
+      <div class="spinner" style="width:40px;height:40px;border-width:4px;margin-bottom:16px"></div>
+      <h3 id="verifyStageTitle">Retrieving Profile</h3>
+      <p id="verifyStageText">Please wait while we locate your account.<span class="pulse-dot"></span></p>
+    </div>
+  </div>
 
   <script>
     const API_URL = 'https://cirkle-products-api.marcusray.workers.dev';
@@ -196,11 +211,28 @@
         localStorage.setItem('cirkle_user_email', currentEmail);
 
         document.getElementById('loginLoading').style.display='none';
-        showAccountSection();
+        await runVerificationSequence();
       }catch(err){
         document.getElementById('loginLoading').style.display='none';
         showError(err.message || 'Verification failed.');
       }
+    }
+
+    async function runVerificationSequence(){
+      const overlay = document.getElementById('verifyOverlay');
+      const stageTitle = document.getElementById('verifyStageTitle');
+      const stageText = document.getElementById('verifyStageText');
+      overlay.classList.add('show');
+
+      stageTitle.textContent = 'Retrieving Profile';
+      stageText.innerHTML = 'Please wait while we locate your account.<span class="pulse-dot"></span>';
+      await new Promise(resolve => setTimeout(resolve, 1100));
+
+      stageTitle.textContent = 'Profile Found!';
+      stageText.textContent = 'Redirecting to your account...';
+      await new Promise(resolve => setTimeout(resolve, 900));
+
+      window.location.href = '/account';
     }
 
     function resetLogin(){

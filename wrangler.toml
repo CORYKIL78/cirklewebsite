@@ -22,8 +22,7 @@ STRIPE_PUBLISHABLE_KEY = "pk_live_51T5UxWCkfKqExhEwqj08RDZrPRyn36Ov1lphI6Ocy8Prz
 # IMPORTANT: Set these secrets with:
 # wrangler secret put STRIPE_SECRET_KEY
 # wrangler secret put RESEND_API_KEY
-# For STRIPE_SECRET_KEY, use: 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
-# For RESEND_API_KEY, use: re_WAeAUyM6_JqXgM1QWafvkdWwAtTN2ku2L
+# Do not store raw secret values in this file.
 
 [env.production]
 name = "cirkle-products-api-prod"

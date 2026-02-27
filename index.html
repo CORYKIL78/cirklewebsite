@@ -23,8 +23,8 @@
 
   <!-- Loading Screen -->
   <div class="loading-screen" id="loadingScreen">
-    <div class="loader-brand"><span class="logo-icon">CD</span> Cirkle Development</div>
-    <div class="loader-text">Loading...</div>
+    <div class="loader-brand"><span class="logo-icon"><img src="https://pe56d.s3.amazonaws.com/o_1iem9s6suksg13at1dfu1ja21e0c1i.png" alt="Cirkle logo" /></span> Cirkle Development</div>
+    <div class="loader-text" id="loaderText">Initializing secure connection...</div>
     <div class="loader-bar"><div class="loader-bar-inner"></div></div>
   </div>
 
@@ -145,12 +145,27 @@
   <script src="assets/js/site-shell.js"></script>
   <script src="assets/js/product-sync.js"></script>
   <script>
-    // Loading screen
+    const loaderMessages = [
+      'Initializing secure connection...',
+      'Loading Cirkle modules...',
+      'Syncing storefront data...',
+      'Finalizing experience...'
+    ];
+
+    let loaderIndex = 0;
+    const loaderText = document.getElementById('loaderText');
+    const loaderTicker = setInterval(() => {
+      loaderIndex = (loaderIndex + 1) % loaderMessages.length;
+      if (loaderText) loaderText.textContent = loaderMessages[loaderIndex];
+    }, 420);
+
     window.addEventListener('load', function() {
       setTimeout(function() {
-        var ls = document.getElementById('loadingScreen');
+        clearInterval(loaderTicker);
+        const ls = document.getElementById('loadingScreen');
+        if (loaderText) loaderText.textContent = 'Ready';
         if (ls) ls.classList.add('hidden');
-      }, 1800);
+      }, 1650);
     });
   </script>
 </body>
