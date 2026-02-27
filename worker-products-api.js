@@ -693,7 +693,7 @@ function buildDeliveryEmailHtml({ firstName, products, year }) {
                           <td>
                             <img alt="Finance Department logo with stylized curved lines and vertical separator." src="https://resend-attachments.s3.amazonaws.com/76f65c91-98dd-4150-88da-5f6bd2432b43" style="display:block;outline:none;border:none;text-decoration:none;max-width:100%;border-radius:8px" width="100%" />
                             <p style="margin:0;padding:0;font-size:50px;padding-top:0.5em;padding-bottom:0.5em;text-align:center"><strong>Your Products are ready!</strong></p>
-                            <p style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em;text-align:center"><span>Hello, ${escapeHtml(firstName || 'user')}</span></p>
+                            <p style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em;text-align:center"><span>Hello ${escapeHtml(firstName)}</span></p>
                             <p style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em;text-align:center">
                               <span>Thank you for purchasing from Cirkle Development. Attached in this email is the RBXM file(s) for the product(s) you have ordered, See below for the product cards...</span>
                             </p>

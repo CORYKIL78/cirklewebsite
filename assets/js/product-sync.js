@@ -73,17 +73,17 @@
 
     el.innerHTML = list.map(function (p, i) {
       var img = p.image
-        ? '<img src="' + p.image + '" alt="' + p.title + '" loading="lazy"/>'
+        ? '<img src="' + p.image + '" alt="' + p.title + '" loading="lazy" style="width:100%;height:280px;object-fit:cover;border-radius:12px"/>'
         : '<span class="no-img">No image</span>';
 
-      return '<article class="product-card reveal delay-' + ((i % 5) + 1) + '">' +
-        '<div class="product-img">' + img + '</div>' +
-        '<div class="product-body">' +
-          '<h3>' + p.title + '</h3>' +
-          '<p class="product-desc">' + (p.description || 'No description available.') + '</p>' +
-          '<div class="product-footer">' +
-            '<span class="product-price">' + (p.price || 'See price') + '</span>' +
-            '<button class="btn btn-primary btn-sm js-add-cart" data-product-id="' + encodeURIComponent(p.id) + '">Add to Basket</button>' +
+      return '<article class="product-card reveal delay-' + ((i % 5) + 1) + '" style="cursor:pointer;display:flex;flex-direction:column">' +
+        '<div class="product-img" onclick="CirkleProducts.showProductDetail(\'' + encodeURIComponent(p.id) + '\')" style="overflow:hidden;border-radius:12px;margin-bottom:12px">' + img + '</div>' +
+        '<div class="product-body" style="flex-grow:1;display:flex;flex-direction:column">' +
+          '<h3 onclick="CirkleProducts.showProductDetail(\'' + encodeURIComponent(p.id) + '\')" style="cursor:pointer;margin-bottom:8px;color:var(--text)">' + p.title + '</h3>' +
+          '<p class="product-price" style="font-size:1.3em;font-weight:600;color:#00d4ff;margin-bottom:12px">' + (p.price || 'See price') + '</p>' +
+          '<div class="product-footer" style="display:flex;gap:8px;margin-top:auto">' +
+            '<button class="btn btn-primary btn-sm js-add-cart" data-product-id="' + encodeURIComponent(p.id) + '" style="flex:1">Add to Cart</button>' +
+            '<button class="btn btn-secondary btn-sm" onclick="CirkleProducts.showProductDetail(\'' + encodeURIComponent(p.id) + '\'); return false;" style="flex:1">Details</button>' +
           '</div>' +
         '</div>' +
       '</article>';
@@ -142,8 +142,82 @@
     sync: sync,
     getCache: getCache,
     setCache: setCache,
-    renderGrid: renderGrid
+    renderGrid: renderGrid,
+    showProductDetail: function(productId) {
+      productId = decodeURIComponent(productId);
+      var cache = getCache();
+      var product = cache.products.find(function(p) { return String(p.id) === String(productId); });
+      if (!product) return;
+      
+      var modal = document.getElementById('productDetailModal') || createProductModal();
+      modal.querySelector('#modalProductTitle').textContent = product.title;
+      modal.querySelector('#modalProductImage').src = product.image;
+      modal.querySelector('#modalProductPrice').textContent = product.price;
+      modal.querySelector('#modalProductDesc').textContent = product.description || 'No description available.';
+      modal.querySelector('#modalAddToCart').setAttribute('data-product-id', productId);
+      modal.classList.add('show');
+    }
   };
+
+  function createProductModal() {
+    var modal = document.createElement('div');
+    modal.id = 'productDetailModal';
+    modal.className = 'product-modal';
+    modal.innerHTML = `
+      <div class="modal-overlay" onclick="this.parentElement.classList.remove('show')"></div>
+      <div class="modal-content">
+        <button class="modal-close" onclick="this.closest('.product-modal').classList.remove('show')">✕</button>
+        <div class="modal-body">
+          <img id="modalProductImage" src="" alt="Product" style="width:100%;height:300px;object-fit:cover;border-radius:12px;margin-bottom:20px"/>
+          <h2 id="modalProductTitle" style="margin-bottom:8px"></h2>
+          <p id="modalProductPrice" style="font-size:1.5em;color:#00d4ff;font-weight:600;margin-bottom:16px"></p>
+          <p id="modalProductDesc" style="color:var(--muted);line-height:1.6;margin-bottom:20px"></p>
+          <button id="modalAddToCart" class="btn btn-primary" style="width:100%;padding:14px">Add to Cart</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    
+    modal.querySelector('#modalAddToCart').addEventListener('click', function() {
+      var productId = decodeURIComponent(this.getAttribute('data-product-id'));
+      var cache = getCache();
+      var product = cache.products.find(function(p) { return String(p.id) === String(productId); });
+      if (!product) return;
+      
+      var cart = [];
+      try {
+        cart = JSON.parse(localStorage.getItem("cirkle_cart") || "[]");
+        if (!Array.isArray(cart)) cart = [];
+      } catch (e) { cart = []; }
+      
+      function parsePriceValue(product) {
+        if (typeof product.rawPrice === "number" && !isNaN(product.rawPrice)) return product.rawPrice;
+        if (typeof product.price === "string") {
+          var parsed = parseFloat(product.price.replace(/[^0-9.]/g, ""));
+          if (!isNaN(parsed)) return parsed;
+        }
+        return 0;
+      }
+      
+      var alreadyInCart = cart.some(function(item) { return String(item.id) === String(product.id); });
+      if (!alreadyInCart) {
+        cart.push({
+          id: String(product.id),
+          title: product.title,
+          price: parsePriceValue(product).toFixed(2),
+          checkoutUrl: product.checkoutUrl || ""
+        });
+        localStorage.setItem("cirkle_cart", JSON.stringify(cart));
+      }
+      
+      this.textContent = alreadyInCart ? "In Cart" : "Added!";
+      var self = this;
+      setTimeout(function() { self.textContent = "Add to Cart"; }, 1000);
+      modal.classList.remove('show');
+    });
+    
+    return modal;
+  }
 
   if (document.getElementById("productsGrid")) {
     sync(false).then(function (cache) {
