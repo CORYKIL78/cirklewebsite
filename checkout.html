@@ -140,14 +140,12 @@
 
       <section class="section" id="step5">
         <h2>Secure Payment</h2>
-        <p class="subtitle">Payment handled securely by Stripe.</p>
-        <div class="stripe-box" id="card-element"></div>
-        <div id="card-errors"></div>
+        <p class="subtitle">You'll be redirected to Stripe to complete your payment.</p>
         <div class="summary" id="finalSummary"></div>
         <div class="alert error" id="error5"></div>
         <div class="form-actions">
           <button class="btn btn-secondary" onclick="goToStep(4)">Back</button>
-          <button class="btn btn-primary" id="payBtn" onclick="processPayment()">Pay with Stripe</button>
+          <button class="btn btn-primary" id="payBtn" onclick="processPayment()">Continue to Stripe Checkout</button>
           <button class="btn btn-secondary" id="testBtn" onclick="testModeSkip()" style="background: rgba(255,165,0,.2); border: 1px solid rgba(255,165,0,.5); color: #ffb366; margin-top: 12px; width: 100%;">⚠️ TEST MODE: Skip to Success</button>
         </div>
       </section>
@@ -170,7 +168,6 @@
 
   <script>
     const API_URL = 'https://cirkle-products-api.marcusray.workers.dev';
-    let stripe, elements, cardElement;
     let cart = [];
     let currentStep = 1;
     let verifiedEmail = '';
@@ -188,19 +185,6 @@
     window.addEventListener('load', async () => {
       cart = safeCart();
       displayCart();
-      try {
-        const configRes = await fetch(`${API_URL}/config`);
-        const config = await configRes.json();
-        stripe = Stripe(config.stripePublishableKey);
-        elements = stripe.elements();
-        cardElement = elements.create('card');
-        cardElement.mount('#card-element');
-        cardElement.on('change', event => {
-          document.getElementById('card-errors').textContent = event.error ? event.error.message : '';
-        });
-      } catch {
-        showError('Unable to initialize Stripe.', 5);
-      }
     });
 
     function displayCart() {
@@ -304,11 +288,9 @@
 
     async function processPayment() {
       clearError(5);
-      if (!stripe || !cardElement) return showError('Stripe is not ready yet.', 5);
-
       const payBtn = document.getElementById('payBtn');
       payBtn.disabled = true;
-      document.getElementById('loadingText').textContent = 'Creating secure checkout...';
+      document.getElementById('loadingText').textContent = 'Redirecting to Stripe...';
       document.getElementById('loadingState').style.display = 'block';
 
       try {
@@ -326,61 +308,19 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Checkout initialization failed');
 
-        document.getElementById('step5').classList.remove('active');
-        document.getElementById('stepThankYou').classList.add('active');
+        // Redirect directly to Stripe checkout URL
         window.location.href = data.url;
       } catch (error) {
-        showError(error.message || 'Payment failed', 5);
-      } finally {
         document.getElementById('loadingState').style.display = 'none';
         payBtn.disabled = false;
+        showError(error.message || 'Payment setup failed', 5);
       }
     }
 
     function testModeSkip() {
-      // TEST MODE: Skip Stripe payment form and go directly to success
       const firstName = document.getElementById('firstName').value.trim() || 'Test User';
-      const testSessionId = 'cs_test_' + Date.now() + Math.random().toString(36).substring(2, 15);
+      const testSessionId = 'cs_test_' + Date.now() + '_' + Math.random().toString(36).substring(2, 15);
       
-      document.getElementById('loadingText').textContent = 'TEST MODE: Setting up test checkout...';
-      document.getElementById('loadingState').style.display = 'block';
-
-      // Create customer record for test mode
-      fetch(`${API_URL}/customers`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          firstName,
-          email: verifiedEmail,
-          products: cart.map(item => {
-            const product = cart.find(p => p.id === item.id);
-            return {
-              id: item.id,
-              title: item.title || 'Product',
-              description: item.description || '',
-              price: Number(item.price || 0)
-            };
-          }),
-          purchaseDate: new Date().toISOString(),
-          totalPrice: cart.reduce((sum, item) => sum + Number(item.price || 0), 0)
-        })
-      }).then(res => res.json())
-        .then(data => {
-          // Skip Stripe and go directly to success with test session
-          window.location.href = `/checkout-success?session_id=${testSessionId}`;
-        })
-        .catch(err => {
-          document.getElementById('loadingState').style.display = 'none';
-          showError('Error: ' + err.message, 5);
-        });
-    }
-
-    function testModeSkip() {
-      // TEST MODE: Create a fake session and skip Stripe
-      const firstName = document.getElementById('firstName').value.trim() || 'Test User';
-      const testSessionId = 'test_' + Date.now() + '_' + Math.random().toString(36).substring(7);
-      
-      // Create customer and test session via API
       document.getElementById('loadingText').textContent = 'TEST MODE: Creating session...';
       document.getElementById('loadingState').style.display = 'block';
       
@@ -396,7 +336,7 @@
       }).then(res => res.json())
         .then(data => {
           if (data.sessionId) {
-            // Redirect to success page with the real session from Stripe
+            // Use the real session from creation, but mark it as test
             window.location.href = `/checkout-success?session_id=${data.sessionId}`;
           } else {
             document.getElementById('loadingState').style.display = 'none';

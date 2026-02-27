@@ -340,8 +340,8 @@ export default {
           payment_method_types: ['card'],
           line_items: lineItems,
           mode: 'payment',
-          success_url: `https://cirkledevelopment.co.uk/checkout-success?session_id={CHECKOUT_SESSION_ID}`,
-          cancel_url: `https://cirkledevelopment.co.uk/checkout`,
+          success_url: `${env.SHOP_URL || 'https://cirklewebsite.vercel.app'}/checkout-success?session_id={CHECKOUT_SESSION_ID}`,
+          cancel_url: `${env.SHOP_URL || 'https://cirklewebsite.vercel.app'}/checkout`,
           customer_email: email,
           metadata: {
             cartItems: JSON.stringify(cartItems),
