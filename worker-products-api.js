@@ -552,7 +552,9 @@ export default {
           email,
           firstName,
           products,
-          sourceLabel: 'order'
+          sourceLabel: 'order',
+          totalPrice: Number(body.totalPrice || 0),
+          orderId: body.orderId || 'ORD-' + Date.now()
         });
 
         return json(sendResult, corsHeaders);
@@ -564,22 +566,153 @@ export default {
 
         const testProducts = [
           {
-            id: 'test_product_email_1',
-            title: 'Test Product Card',
-            description: 'This is a test product card from Cirkle Development finance mailer.',
-            coverImage: 'https://placehold.co/640x360/18243b/e5eefb?text=Test+Product',
-            price: 0,
+            id: 'test_product_1',
+            title: 'Premium Roblox Script Pack',
+            description: 'Professional game scripting resources and development tools.',
+            coverImage: 'https://placehold.co/640x360/18243b/e5eefb?text=Premium+Script+Pack',
+            price: 24.99,
             productFile: {
-              fileName: 'test-file.rbxm',
+              fileName: 'premium-scripts.rbxm',
               mimeType: 'application/octet-stream',
-              base64: toBase64('RBXM_TEST_FILE_CONTENT')
+              base64: toBase64('RBXM_PREMIUM_SCRIPTS_CONTENT')
+            }
+          },
+          {
+            id: 'test_product_2',
+            title: 'Game UI Framework',
+            description: 'Complete UI system for Roblox games with animations and styling.',
+            coverImage: 'https://placehold.co/640x360/18243b/e5eefb?text=UI+Framework',
+            price: 19.99,
+            productFile: {
+              fileName: 'ui-framework.rbxm',
+              mimeType: 'application/octet-stream',
+              base64: toBase64('RBXM_UI_FRAMEWORK_CONTENT')
+            }
+          },
+          {
+            id: 'test_product_3',
+            title: 'Analytics Dashboard',
+            description: 'In-game analytics and monitoring system for player behavior.',
+            coverImage: 'https://placehold.co/640x360/18243b/e5eefb?text=Analytics',
+            price: 14.99,
+            productFile: {
+              fileName: 'analytics-dashboard.rbxm',
+              mimeType: 'application/octet-stream',
+              base64: toBase64('RBXM_ANALYTICS_CONTENT')
+            }
+          }
+        ];
+
+        const totalPrice = testProducts.reduce((sum, p) => sum + p.price, 0);
+        const result = await sendProductDeliveryEmail(env, {
+          email: recipient,
+          firstName: 'Developer',
+          products: testProducts,
+          sourceLabel: 'test',
+          totalPrice: totalPrice,
+          orderId: 'ORD-TEST-' + Date.now()
+        });
+
+        return json(result, corsHeaders);
+      }
+
+      if (method === 'POST' && path === '/test-email') {
+        const body = await request.json().catch(() => ({}));
+        const email = body.email || '24corykilmartin@shannoncomp.ie';
+        
+        const products = [
+          {
+            id: 'test_1',
+            title: 'Premium Roblox Script Pack',
+            description: 'Professional game scripting resources.',
+            price: 24.99
+          },
+          {
+            id: 'test_2',
+            title: 'Game UI Framework',
+            description: 'Complete UI system for Roblox games.',
+            price: 19.99
+          },
+          {
+            id: 'test_3',
+            title: 'Analytics Dashboard',
+            description: 'In-game analytics and monitoring.',
+            price: 14.99
+          }
+        ];
+        
+        const total = products.reduce((sum, p) => sum + p.price, 0);
+        
+        const result = await sendProductDeliveryEmail(env, {
+          email,
+          firstName: body.firstName || 'Valued Customer',
+          products,
+          sourceLabel: 'test',
+          totalPrice: body.totalPrice || total,
+          orderId: body.orderId || 'ORD-TEST-' + Date.now()
+        });
+
+        return json({ ...result, productsCount: 3, total: total.toFixed(2) }, corsHeaders);
+      }
+
+      if (method === 'POST' && path === '/test-discord-webhook') {
+        const body = await request.json().catch(() => ({}));
+        const result = await sendDiscordPurchaseNotification(env, {
+          customerName: body.customerName || 'Test User',
+          email: body.email || 'test@cirkle.dev',
+          products: body.products || [{ title: 'Test Product' }],
+          totalPrice: body.totalPrice || 0,
+          sessionId: body.sessionId || 'test-session'
+        });
+        return json(result, corsHeaders);
+      }
+
+      if (method === 'POST' && path === '/admin/test-product-email') {
+        const body = await request.json().catch(() => ({}));
+        const recipient = body.email ? String(body.email).trim().toLowerCase() : '24corykilmartin@shannoncomp.ie';
+
+        const testProducts = [
+          {
+            id: 'test_product_1',
+            title: 'Premium Roblox Script Pack',
+            description: 'Professional game scripting resources and development tools.',
+            coverImage: 'https://placehold.co/640x360/18243b/e5eefb?text=Premium+Script+Pack',
+            price: 24.99,
+            productFile: {
+              fileName: 'premium-scripts.rbxm',
+              mimeType: 'application/octet-stream',
+              base64: toBase64('RBXM_PREMIUM_SCRIPTS_CONTENT')
+            }
+          },
+          {
+            id: 'test_product_2',
+            title: 'Game UI Framework',
+            description: 'Complete UI system for Roblox games with animations and styling.',
+            coverImage: 'https://placehold.co/640x360/18243b/e5eefb?text=UI+Framework',
+            price: 19.99,
+            productFile: {
+              fileName: 'ui-framework.rbxm',
+              mimeType: 'application/octet-stream',
+              base64: toBase64('RBXM_UI_FRAMEWORK_CONTENT')
+            }
+          },
+          {
+            id: 'test_product_3',
+            title: 'Analytics Dashboard',
+            description: 'In-game analytics and monitoring system for player behavior.',
+            coverImage: 'https://placehold.co/640x360/18243b/e5eefb?text=Analytics',
+            price: 14.99,
+            productFile: {
+              fileName: 'analytics-dashboard.rbxm',
+              mimeType: 'application/octet-stream',
+              base64: toBase64('RBXM_ANALYTICS_CONTENT')
             }
           }
         ];
 
         const result = await sendProductDeliveryEmail(env, {
           email: recipient,
-          firstName: 'user',
+          firstName: 'Developer',
           products: testProducts,
           sourceLabel: 'test'
         });
@@ -754,7 +887,7 @@ function resolveProductsFromCart(cartItems, allProducts) {
   });
 }
 
-async function sendProductDeliveryEmail(env, { email, firstName, products, sourceLabel }) {
+async function sendProductDeliveryEmail(env, { email, firstName, products, sourceLabel, totalPrice, orderId }) {
   const attachments = [];
   for (const product of products) {
     const attachment = await resolveAttachmentForProduct(product);
@@ -764,6 +897,8 @@ async function sendProductDeliveryEmail(env, { email, firstName, products, sourc
   const html = buildDeliveryEmailHtml({
     firstName,
     products,
+    totalPrice: totalPrice || 0,
+    orderId: orderId || 'ORD-' + Date.now(),
     year: new Date().getFullYear()
   });
 
@@ -866,7 +1001,7 @@ async function resolveAttachmentForProduct(product) {
   return null;
 }
 
-function buildDeliveryEmailHtml({ firstName, products, year }) {
+function buildDeliveryEmailHtml({ firstName, products, totalPrice, orderId, year }) {
   const cardsHtml = products.map(product => `
     <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom:12px;background:#ffffff;border-radius:8px;border:1px solid #c8c8c8;overflow:hidden">
       <tbody>
@@ -875,11 +1010,14 @@ function buildDeliveryEmailHtml({ firstName, products, year }) {
             ${product.coverImage ? `<img src="${escapeHtml(product.coverImage)}" alt="${escapeHtml(product.title || 'Product image')}" width="100%" style="display:block;max-width:100%;border-radius:6px;border:none;outline:none;text-decoration:none;margin-bottom:10px" />` : ''}
             <p style="margin:0;padding:0;font-size:18px;font-weight:700;color:#1b1b1b">${escapeHtml(product.title || 'Product')}</p>
             <p style="margin:8px 0 0 0;padding:0;font-size:14px;color:#565656;line-height:1.5">${escapeHtml(product.description || 'No description provided.')}</p>
+            <p style="margin:12px 0 0 0;padding:0;font-size:16px;font-weight:700;color:#0066cc">\u20ac${Number(product.price || 0).toFixed(2)}</p>
           </td>
         </tr>
       </tbody>
     </table>
   `).join('');
+
+  const totalStr = Number(totalPrice || 0).toFixed(2);
 
   return `
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
@@ -909,19 +1047,33 @@ function buildDeliveryEmailHtml({ firstName, products, year }) {
                             <p style="margin:0;padding:0;font-size:50px;padding-top:0.5em;padding-bottom:0.5em;text-align:center"><strong>Your Products are ready!</strong></p>
                             <p style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em;text-align:center"><span>Hello ${escapeHtml(firstName)}</span></p>
                             <p style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em;text-align:center">
-                              <span>Thank you for purchasing from Cirkle Development. Attached in this email is the RBXM file(s) for the product(s) you have ordered, See below for the product cards...</span>
+                              <span>Thank you for purchasing from Cirkle Development. Attached in this email are the product files you have ordered. See below for details...</span>
                             </p>
-                            <p style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em"><br /></p>
-                            <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="padding:10px 20px 10px 20px;box-sizing:border-box;background-color:#dbdbdb;border-radius:5px;border-width:1px">
+                            <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="padding:15px;box-sizing:border-box;background-color:#f0f0f0;border-radius:8px;border:1px solid #ddd;margin:15px 0">
+                              <tbody>
+                                <tr>
+                                  <td style="font-size:14px;color:#333">
+                                    <p style="margin:0 0 8px 0"><strong>Order Summary</strong></p>
+                                    <p style="margin:4px 0"><strong>Order ID:</strong> ${escapeHtml(orderId)}</p>
+                                    <p style="margin:4px 0"><strong>Total:</strong> <span style="font-size:18px;color:#0066cc">\u20ac${totalStr}</span></p>
+                                    <p style="margin:4px 0 0 0;font-size:12px;color:#666"><strong>Items:</strong> ${products.length}</p>
+                                  </td>
+                                </tr>
+                              </tbody>
+                            </table>
+                            <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="padding:10px 20px 10px 20px;box-sizing:border-box;background-color:#dbdbdb;border-radius:5px;border-width:1px;margin-bottom:15px">
                               <tbody>
                                 <tr>
                                   <td>
+                                    <p style="margin:0 0 10px 0;font-weight:700">Product Details</p>
                                     ${cardsHtml || '<p style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em;color:#6f6f6f">No product cards available.</p>'}
                                   </td>
                                 </tr>
                               </tbody>
                             </table>
-                            <p style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em"><br /></p>
+                            <p style="margin:0;padding:0;font-size:0.95em;padding-top:0.5em;padding-bottom:0.5em;color:#666">
+                              <strong>Files Attached:</strong> All product files are attached to this email. If you experience any issues downloading or accessing your files, please contact <a href="mailto:info@cirkledevelopment.co.uk" style="color:#0066cc;text-decoration:underline">info@cirkledevelopment.co.uk</a>.
+                            </p>
                             <hr class="divider" style="width:100%;border:none;border-top:1px solid #eaeaea;padding-bottom:1em;border-width:2px" />
                             <p style="margin:0;padding:0;font-size:1em;padding-top:0.5em;padding-bottom:0.5em;color:#000000">
                               <span style="color:#898989">© Cirkle Development, ${year} | </span>
@@ -1096,7 +1248,9 @@ async function fulfillCheckoutSession(env, sessionId, providedSession = null) {
     email,
     firstName,
     products: customerProducts,
-    sourceLabel: 'fulfillment'
+    sourceLabel: 'fulfillment',
+    totalPrice: Number(totalPrice || 0),
+    orderId: `ORD-${sessionId.substring(0, 16)}`
   });
 
   if (!emailResult.success) {
@@ -1310,12 +1464,12 @@ async function sendDiscordPurchaseNotification(env, { customerName, email, produ
     fields: [
       {
         name: 'Location',
-        value: '[Website](https://shop.cirkledevelopment.co.uk) - **' + (customerName || 'Unknown') + '**',
+        value: '[Website](https://shop.cirkledevelopment.co.uk)',
         inline: false
       },
       {
-        name: 'Email',
-        value: '`' + (email || 'unknown@example.com') + '`',
+        name: 'Customer',
+        value: customerName || 'Unknown',
         inline: false
       },
       {
