@@ -54,13 +54,6 @@ p {
   color: var(--text-secondary) !important;
 }
 
-.text-gradient {
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 50%, var(--accent) 100%) !important;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
 /* Button overrides */
 .btn-primary {
   background: linear-gradient(135deg, var(--primary), var(--primary-dark)) !important;
