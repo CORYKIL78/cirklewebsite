@@ -131,7 +131,7 @@
   <section class="auth" id="auth">
     <div class="auth-card">
       <div class="brand"><div class="logo">CD</div><div><div class="title">Admin Dashboard</div><div class="muted">Secure login required</div></div></div>
-      <form onsubmit="login(event)">
+      <form id="loginForm">
         <div class="field"><label>Discord ID</label><input id="discordId" required /></div>
         <div class="field"><label>PIN</label><input id="pin" type="password" required /></div>
         <button class="btn btn-primary" style="width:100%;margin-top:12px" type="submit">Continue</button>
@@ -345,7 +345,7 @@
         </div>
       </div>
       <div style="padding:16px;border-top:1px solid rgba(255,255,255,.08);display:flex;gap:8px;justify-content:space-between">
-        <button class="btn btn-danger" onclick="confirmDeleteProduct()">🗑️ Delete</button>
+        <button class="btn btn-danger" onclick="confirmDeleteProduct()">Delete</button>
         <div style="display:flex;gap:8px">
           <button class="btn btn-secondary" onclick="closeEditProductModal()">Cancel</button>
           <button class="btn btn-primary" onclick="updateProduct()">Save Changes</button>
@@ -364,7 +364,7 @@
         <div class="form-group"><label>Content</label><textarea id="bContent" rows="6"></textarea></div>
       </div>
       <div style="padding:16px;border-top:1px solid rgba(255,255,255,.08);display:flex;gap:8px;justify-content:space-between">
-        <button class="btn btn-danger" id="blogDeleteBtn" style="display:none" onclick="confirmDeleteBlog()">🗑️ Delete</button>
+        <button class="btn btn-danger" id="blogDeleteBtn" style="display:none" onclick="confirmDeleteBlog()">Delete</button>
         <div style="display:flex;gap:8px">
           <button class="btn btn-secondary" onclick="closeBlogModal()">Cancel</button>
           <button class="btn btn-primary" onclick="saveBlog()">Publish</button>
@@ -430,6 +430,7 @@
 
   <script>
     const API_URL = 'https://cirkle-products-api.marcusray.workers.dev';
+    const ADMIN_SESSION_KEY = 'cirkle_admin_session_v1';
     const BLOGS_STORAGE_KEY = 'cirkle_blogs_v2';  // Must match blogs.html key so blogs appear on public page
     const ADMINS = {
       '1088907566844739624': { pin: '061021', name: 'Marcus Ray' },
@@ -467,38 +468,74 @@
       setTimeout(() => el.remove(), 2800);
     }
 
+    function showDashboard(admin) {
+      document.getElementById('auth').style.display = 'none';
+      document.getElementById('dash').style.display = 'grid';
+      document.getElementById('userName').textContent = admin.name;
+      switchTab('products', document.querySelector('.nav-btn.active'));
+    }
+
+    function saveAdminSession(discordId, admin) {
+      localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({
+        discordId,
+        name: admin.name,
+        ts: Date.now()
+      }));
+    }
+
+    function restoreAdminSession() {
+      try {
+        const raw = localStorage.getItem(ADMIN_SESSION_KEY);
+        if (!raw) return false;
+        const session = JSON.parse(raw);
+        if (!session || !session.discordId || !ADMINS[session.discordId]) return false;
+        showDashboard(ADMINS[session.discordId]);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
     function logout() {
+      localStorage.removeItem(ADMIN_SESSION_KEY);
       location.reload();
     }
 
     function login(e) {
-      e.preventDefault();
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
       const discordId = document.getElementById('discordId').value.trim();
       const pin = document.getElementById('pin').value.trim();
       const error = document.getElementById('loginError');
       const admin = ADMINS[discordId];
+      error.style.display = 'none';
+      error.textContent = '';
       
       if (!admin) {
         error.style.display = 'block';
         error.textContent = 'Discord ID not found';
-        return;
+        return false;
       }
       if (admin.pin !== pin) {
         error.style.display = 'block';
         error.textContent = 'Incorrect PIN';
-        return;
+        return false;
       }
 
       showLoading();
       setTimeout(() => {
-        document.getElementById('auth').style.display = 'none';
-        document.getElementById('dash').style.display = 'grid';
-        document.getElementById('userName').textContent = admin.name;
+        saveAdminSession(discordId, admin);
+        showDashboard(admin);
         toast(`Welcome back, ${admin.name}!`, 'info');
         hideLoading();
-        switchTab('products', document.querySelector('.nav-btn.active'));
-      }, 1500);
+      }, 900);
+      return false;
     }
+
+    const loginForm = document.getElementById('loginForm');
+    if (loginForm) {
+      loginForm.addEventListener('submit', login);
+    }
+    restoreAdminSession();
 
     function switchTab(tab, btn) {
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -734,7 +771,7 @@
           <div class="row">
             <div>
               <h3>${p.title}</h3>
-              <p>€${Number(p.price || 0).toFixed(2)} · 👁️ ${p.views || 0} views · ${statusBadge}</p>
+              <p>€${Number(p.price || 0).toFixed(2)} | ${p.views || 0} views | ${statusBadge}</p>
             </div>
             <div class="actions">
               <button class="btn btn-secondary btn-sm" onclick="openEditProductModal('${p.id}')">Edit</button>
@@ -997,7 +1034,7 @@
             <div class="row">
               <div>
                 <h3>${country}</h3>
-                <p>👁️ ${views} views</p>
+                <p>Views: ${views}</p>
               </div>
             </div>
           `).join('');
@@ -1018,7 +1055,7 @@
           <div class="row">
             <div>
               <h3>${item.title}</h3>
-              <p>👁️ ${item.views} views · 💰 €${Number(item.revenue).toFixed(2)} · 🛒 ${item.purchases} purchases</p>
+              <p>${item.views} views | €${Number(item.revenue).toFixed(2)} revenue | ${item.purchases} purchases</p>
             </div>
           </div>
         `).join('');
