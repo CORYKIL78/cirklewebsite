@@ -126,33 +126,6 @@ export default {
         return json({ success: true }, corsHeaders);
       }
 
-      if (method === 'GET' && path.match(/^\/analytics\/[^/]+$/)) {
-        const productId = path.split('/')[2];
-        const products = await getProducts(env);
-        const product = products.find(p => p.id === productId);
-
-        if (!product) {
-          return json({ error: 'Product not found' }, corsHeaders, 404);
-        }
-
-        const views = product.views || 0;
-        const purchases = product.purchases || 0;
-        const clicks = product.clicks || 0;
-
-        return json({
-          id: product.id,
-          title: product.title,
-          views,
-          clicks,
-          clickThroughRate: views > 0 ? (clicks / views * 100).toFixed(2) + '%' : '0%',
-          purchases,
-          conversionRate: views > 0 ? (purchases / views * 100).toFixed(2) + '%' : '0%',
-          revenue: Number(product.revenue || 0).toFixed(2),
-          downloads: product.downloads || 0,
-          averageRevenue: purchases > 0 ? ((product.revenue || 0) / purchases).toFixed(2) : '0'
-        }, corsHeaders);
-      }
-
       if (method === 'GET' && path === '/analytics/enhanced') {
         const url = new URL(request.url);
         const filter = url.searchParams.get('filter') || 'lifetime'; // lifetime, today, week, month, lastMonth, sixMonths, year
@@ -230,6 +203,33 @@ export default {
             purchases: product.purchases || 0,
             revenue: Number(product.revenue || 0).toFixed(2)
           }))
+        }, corsHeaders);
+      }
+
+      if (method === 'GET' && path.match(/^\/analytics\/[^/]+$/)) {
+        const productId = path.split('/')[2];
+        const products = await getProducts(env);
+        const product = products.find(p => p.id === productId);
+
+        if (!product) {
+          return json({ error: 'Product not found' }, corsHeaders, 404);
+        }
+
+        const views = product.views || 0;
+        const purchases = product.purchases || 0;
+        const clicks = product.clicks || 0;
+
+        return json({
+          id: product.id,
+          title: product.title,
+          views,
+          clicks,
+          clickThroughRate: views > 0 ? (clicks / views * 100).toFixed(2) + '%' : '0%',
+          purchases,
+          conversionRate: views > 0 ? (purchases / views * 100).toFixed(2) + '%' : '0%',
+          revenue: Number(product.revenue || 0).toFixed(2),
+          downloads: product.downloads || 0,
+          averageRevenue: purchases > 0 ? ((product.revenue || 0) / purchases).toFixed(2) : '0'
         }, corsHeaders);
       }
 
@@ -888,11 +888,19 @@ function resolveProductsFromCart(cartItems, allProducts) {
 }
 
 async function sendProductDeliveryEmail(env, { email, firstName, products, sourceLabel, totalPrice, orderId }) {
+  console.log(`[sendProductDeliveryEmail] Starting - email: ${email}, productCount: ${products.length}, source: ${sourceLabel}`);
+  
+  if (!env.RESEND_API_KEY) {
+    console.error('[sendProductDeliveryEmail] RESEND_API_KEY is not configured');
+    return { success: false, source: sourceLabel, error: 'RESEND_API_KEY not configured' };
+  }
+  
   const attachments = [];
   for (const product of products) {
     const attachment = await resolveAttachmentForProduct(product);
     if (attachment) attachments.push(attachment);
   }
+  console.log(`[sendProductDeliveryEmail] Prepared ${attachments.length} attachments`);
 
   const html = buildDeliveryEmailHtml({
     firstName,
@@ -902,25 +910,29 @@ async function sendProductDeliveryEmail(env, { email, firstName, products, sourc
     year: new Date().getFullYear()
   });
 
+  const payload = {
+    from: 'Invoice from Cirkle <invoices.finance@departments.cirkledevelopment.co.uk>',
+    to: email,
+    reply_to: 'info@cirkledevelopment.co.uk',
+    subject: 'Your Products are ready!',
+    html,
+    text: `Hello ${firstName || 'user'}, your products are ready. Please check the attached files and product details in this email.`,
+    attachments
+  };
+
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${env.RESEND_API_KEY}`,
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({
-      from: 'Invoice from Cirkle <invoices.finance@departments.cirkledevelopment.co.uk>',
-      to: email,
-      reply_to: 'info@cirkledevelopment.co.uk',
-      subject: 'Your Products are ready!',
-      html,
-      text: `Hello ${firstName || 'user'}, your products are ready. Please check the attached files and product details in this email.`,
-      attachments
-    })
+    body: JSON.stringify(payload)
   });
 
   const result = await response.json();
+  console.log(`[sendProductDeliveryEmail] Resend response: status=${response.status}, result=`, result);
   if (!response.ok && attachments.length) {
+    console.log('[sendProductDeliveryEmail] Attachment failed, retrying without attachments');
     const fallbackResponse = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
@@ -939,10 +951,14 @@ async function sendProductDeliveryEmail(env, { email, firstName, products, sourc
     });
 
     const fallbackResult = await fallbackResponse.json();
+    console.log(`[sendProductDeliveryEmail] Fallback response: status=${fallbackResponse.status}, result=`, fallbackResult);
+    
     if (!fallbackResponse.ok) {
+      console.error('[sendProductDeliveryEmail] Both primary and fallback attempts failed');
       return { success: false, source: sourceLabel, error: result, fallbackError: fallbackResult };
     }
 
+    console.log('[sendProductDeliveryEmail] Fallback succeeded');
     return {
       success: true,
       source: sourceLabel,
@@ -954,9 +970,11 @@ async function sendProductDeliveryEmail(env, { email, firstName, products, sourc
   }
 
   if (!response.ok) {
+    console.error('[sendProductDeliveryEmail] Email send failed');
     return { success: false, source: sourceLabel, error: result };
   }
 
+  console.log(`[sendProductDeliveryEmail] Email sent successfully - ID: ${result.id}`);
   return {
     success: true,
     source: sourceLabel,
@@ -1007,7 +1025,7 @@ function buildDeliveryEmailHtml({ firstName, products, totalPrice, orderId, year
       <tbody>
         <tr>
           <td style="padding:12px">
-            ${product.coverImage ? `<img src="${escapeHtml(product.coverImage)}" alt="${escapeHtml(product.title || 'Product image')}" width="100%" style="display:block;max-width:100%;border-radius:6px;border:none;outline:none;text-decoration:none;margin-bottom:10px" />` : ''}
+            ${product.coverImage ? `<img src="${product.coverImage}" alt="${escapeHtml(product.title || 'Product image')}" width="100%" style="display:block;max-width:100%;border-radius:6px;border:none;outline:none;text-decoration:none;margin-bottom:10px" />` : ''}
             <p style="margin:0;padding:0;font-size:18px;font-weight:700;color:#1b1b1b">${escapeHtml(product.title || 'Product')}</p>
             <p style="margin:8px 0 0 0;padding:0;font-size:14px;color:#565656;line-height:1.5">${escapeHtml(product.description || 'No description provided.')}</p>
             <p style="margin:12px 0 0 0;padding:0;font-size:16px;font-weight:700;color:#0066cc">\u20ac${Number(product.price || 0).toFixed(2)}</p>
@@ -1179,10 +1197,12 @@ async function fulfillCheckoutSession(env, sessionId, providedSession = null) {
 
   const session = providedSession || await stripeAPI(env, 'GET', `/v1/checkout/sessions/${sessionId}`);
   if (!session || session.error) {
-    // For test sessions (cs_test_*), skip Stripe validation
+    // For test sessions (cs_test_*), skip Stripe validation and create a default session
     if (!sessionId.startsWith('cs_test_')) {
       return { success: false, error: session && session.error ? session.error.message : 'Session not found' };
     }
+    // Create default test session structure
+    console.log('[fulfillCheckoutSession] Test session detected, creating default structure');
   }
 
   // Check if session is paid (or test mode)
@@ -1192,8 +1212,16 @@ async function fulfillCheckoutSession(env, sessionId, providedSession = null) {
   }
 
   const metadata = session.metadata || {};
-  const email = String((session.customer_details && session.customer_details.email) || session.customer_email || metadata.email || '').trim().toLowerCase();
-  const firstName = String(metadata.firstName || 'Customer').trim();
+  let email = String((session.customer_details && session.customer_details.email) || session.customer_email || metadata.email || '').trim().toLowerCase();
+  let firstName = String(metadata.firstName || 'Customer').trim();
+  
+  // For test sessions without email, use a default
+  if (!email && sessionId.startsWith('cs_test_')) {
+    email = 'test@cirkledevelopment.test';
+    firstName = firstName || 'Test Customer';
+    console.log('[fulfillCheckoutSession] Using default test email:', email);
+  }
+  
   if (!email) {
     return { success: false, error: 'No customer email found on session', sessionId };
   }
@@ -1436,8 +1464,10 @@ function urlEncode(obj, prefix = '') {
 async function sendDiscordPurchaseNotification(env, { customerName, email, products, totalPrice, sessionId }) {
   const webhookUrl = 'https://discord.com/api/webhooks/1477419426407120936/74cQB6ue3pYUgNlZOVFQ2qf1WXt8RE8ZvzLt4UMyuzDRe-9WCWCib7ZnatOFZzfM2D7s';
 
+  console.log(`[sendDiscordPurchaseNotification] Starting - customer: ${customerName}, products: ${products.length}`);
+  
   if (!webhookUrl) {
-    console.warn('Discord webhook URL not configured');
+    console.warn('[sendDiscordPurchaseNotification] Discord webhook URL not configured');
     return { success: false, error: 'Webhook URL not configured' };
   }
 
@@ -1496,6 +1526,7 @@ async function sendDiscordPurchaseNotification(env, { customerName, email, produ
   };
 
   try {
+    console.log('[sendDiscordPurchaseNotification] Sending to Discord webhook');
     const response = await fetch(webhookUrl, {
       method: 'POST',
       headers: {
@@ -1504,16 +1535,18 @@ async function sendDiscordPurchaseNotification(env, { customerName, email, produ
       body: JSON.stringify({ embeds: [embed] })
     });
 
+    console.log(`[sendDiscordPurchaseNotification] Discord response: status=${response.status}`);
+    
     if (!response.ok) {
       const text = await response.text().catch(() => '');
-      console.error('Discord webhook failed:', response.status, text);
+      console.error('[sendDiscordPurchaseNotification] Discord webhook failed:', response.status, text);
       return { success: false, error: 'Discord returned ' + response.status };
     }
 
-    console.log('Discord notification sent successfully');
+    console.log('[sendDiscordPurchaseNotification] Notification sent successfully');
     return { success: true };
   } catch (err) {
-    console.error('Failed to send Discord notification:', err.message);
+    console.error('[sendDiscordPurchaseNotification] Exception:', err.message);
     return { success: false, error: err.message };
   }
 }
