@@ -1078,6 +1078,16 @@ async function fulfillCheckoutSession(env, sessionId, providedSession = null) {
     JSON.stringify({ at: new Date().toISOString(), email, emailSent: true, emailId: emailResult.id || null }),
     { expirationTtl: 60 * 60 * 24 * 365 }
   );
+
+  // Send Discord webhook notification
+  await sendDiscordPurchaseNotification(env, {
+    customerName: firstName,
+    email,
+    products: customerProducts,
+    totalPrice,
+    sessionId
+  });
+
   return { success: true, alreadyFulfilled: false, sessionId, emailSent: true };
 }
 
@@ -1220,7 +1230,85 @@ function urlEncode(obj, prefix = '') {
           parts.push(urlEncode(item, arrayKey));
         } else {
           parts.push(`${encodeURIComponent(arrayKey)}=${encodeURIComponent(item)}`);
-        }
+ 
+
+async function sendDiscordPurchaseNotification(env, { customerName, email, products, totalPrice, sessionId }) {
+  const webhookUrl = 'https://discord.com/api/webhooks/1477419426407120936/74cQB6ue3pYUgNlZOVFQ2qf1WXt8RE8ZvzLt4UMyuzDRe-9WCWCib7ZnatOFZzfM2D7s';
+  
+  if (!webhookUrl) {
+    console.warn('Discord webhook URL not configured');
+    return;
+  }
+
+  const now = new Date();
+  const formattedDate = now.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  });
+  const formattedTime = now.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true
+  });
+
+  const productsList = products
+    .map(p => p.title)
+    .join(', ');
+
+  const embed = {
+    title: 'New Purchase',
+    color: 16753920, // #00d4ff in decimal (cyan/blue)
+    fields: [
+      {
+        name: 'Location',
+        value: `[Website](https://shop.cirkledevelopment.co.uk) • **${customerName}**`,
+        inline: false
+      },
+      {
+        name: 'User Email',
+        value: `\`\`${email}\`\``,
+        inline: false
+      },
+      {
+        name: 'Product',
+        value: `\`\`${productsList}\`\``,
+        inline: false
+      },
+      {
+        name: 'Method',
+        value: `\`\`Stripe\`\``,
+        inline: false
+      },
+      {
+        name: 'Total',
+        value: `EUR €${totalPrice.toFixed(2)}`,
+        inline: false
+      }
+    ],
+    footer: {
+      text: ` • ${formattedDate} ${formattedTime} • CCirkle Development`,
+      icon_url: 'https://cirklewebsite.vercel.app/assets/images/tlogo.png'
+    },
+    timestamp: now.toISOString()
+  };
+
+  try {
+    await fetch(webhookUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        embeds: [embed]
+      })
+    });
+  } catch (err) {
+    console.error('Failed to send Discord notification:', err);
+  }
+}
+       }
       });
     } else if (typeof value === 'object' && value !== null) {
       parts.push(urlEncode(value, fullKey));

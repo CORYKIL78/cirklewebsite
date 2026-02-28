@@ -1,5 +1,5 @@
 /* ============================================================
-   ADMIN PORTAL — Login, Products, Blogs, Analytics
+   ADMIN PORTAL - Login, Products, Blogs, Analytics
    Exposes window.CirkleAdmin for onclick handlers
    ============================================================ */
 (function () {
@@ -13,7 +13,7 @@
   function $(id) { return document.getElementById(id); }
 
   /* ========================================
-     AUTH — Lock / Unlock
+     AUTH - Lock / Unlock
      ======================================== */
   function isUnlocked() { return localStorage.getItem(AUTH_KEY) === "1"; }
 
@@ -126,7 +126,7 @@
       if (cache.products && cache.products.length > 0) {
         log("Success! Synced " + cache.products.length + " products.", "ok");
         cache.products.forEach(function (p) {
-          log("  \u2714 " + p.title + " — " + p.price, "ok");
+          log("  \u2714 " + p.title + " - " + p.price, "ok");
         });
       } else {
         log("Sync completed but no products returned.", "warn");
@@ -188,7 +188,7 @@
     tbody.innerHTML = cache.products.map(function (p) {
       var img = p.image
         ? '<img src="' + p.image + '" alt="' + p.title + '" />'
-        : '<span style="color:#3a5070;font-size:.75rem">—</span>';
+        : '<span style="color:#3a5070;font-size:.75rem">-</span>';
       return '<tr>' +
         '<td>' + img + '</td>' +
         '<td style="font-weight:600;color:#fff">' + p.title + '</td>' +
@@ -212,7 +212,7 @@
   }
 
   /* ========================================
-     BLOGS — CRUD with localStorage
+     BLOGS - CRUD with localStorage
      ======================================== */
   function getBlogs() {
     try {
@@ -337,7 +337,7 @@
   }
 
   /* ========================================
-     ANALYTICS — Simple page view tracking
+     ANALYTICS - Simple page view tracking
      ======================================== */
   function getAnalytics() {
     try {
@@ -429,7 +429,7 @@
   }
 
   /* ========================================
-     OVERVIEW — Quick stats
+     OVERVIEW - Quick stats
      ======================================== */
   function refreshOverview() {
     var cache = window.CirkleProducts.getCache();

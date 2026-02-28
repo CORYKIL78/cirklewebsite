@@ -1,5 +1,5 @@
 /* ============================================================
-   SITE SHELL — Injects header, footer, animations, scroll fx
+   SITE SHELL - Injects header, footer, animations, scroll fx
    Loaded on every public page
    ============================================================ */
 (function () {
@@ -86,8 +86,8 @@
           <div class="footer-col">\
             <h4>MyCirkle</h4>\
             <a href="' + r("marketing-clients") + '">Marketing Clients</a>\
-            <a href="' + r("legal/mycirkle-privacy") + '">Privacy Policy</a>\
-            <a href="' + r("legal/mycirkle-terms") + '">Terms of Service</a>\
+            <a href="' + r("legal/mycirkle-privacy.html") + '">Privacy Policy</a>\
+            <a href="' + r("legal/mycirkle-terms.html") + '">Terms of Service</a>\
           </div>\
           <div class="footer-col">\
             <h4>Company</h4>\
@@ -434,7 +434,7 @@
 })();
 
   /* ========================================
-     THEME TOGGLE — dark/light mode with rotation
+     THEME TOGGLE - dark/light mode with rotation
      ======================================== */
   (function initTheme() {
     var THEME_KEY = "cirkle_theme_v1";

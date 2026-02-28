@@ -33,6 +33,9 @@
       ]
     }
   ],
+  "errorPages": {
+    "404": "/404.html"
+  },
   "rewrites": [
     {
       "source": "/",
@@ -105,6 +108,14 @@
     {
       "source": "/legal/terms-of-service",
       "destination": "/legal/terms-of-service.html"
+    },
+    {
+      "source": "/legal/mycirkle-privacy",
+      "destination": "/legal/mycirkle-privacy.html"
+    },
+    {
+      "source": "/legal/mycirkle-terms",
+      "destination": "/legal/mycirkle-terms.html"
     }
   ]
 }

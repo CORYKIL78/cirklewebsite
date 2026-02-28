@@ -1,5 +1,5 @@
 /* ============================================================
-   CONFIG STORE — localStorage-based site configuration
+   CONFIG STORE - localStorage-based site configuration
    ============================================================ */
 (function () {
   "use strict";

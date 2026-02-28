@@ -1,5 +1,5 @@
 /* ============================================================
-   PRODUCT SYNC — Fetch, cache, and render products from Worker API
+   PRODUCT SYNC - Fetch, cache, and render products from Worker API
    ============================================================ */
 (function () {
   "use strict";

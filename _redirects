@@ -2,12 +2,25 @@
 # Redirect /page to /page.html
 
 /admin /admin-products.html 200
-/admin/* /admin-products.html 200
 /index / 200
+/about-us /about-us.html 200
 /products /products.html 200
+/contact /contact.html 200
+/careers /careers.html 200
+/szimon-ai /szimon-ai.html 200
 /checkout /checkout.html 200
 /account /account.html 200
 /checkout-success /checkout-success.html 200
+/marketing-clients /marketing-clients.html 200
+/resources/blogs /resources/blogs.html 200
+/resources/cirkleos /resources/cirkleos.html 200
+/resources/pal-series /resources/pal-series.html 200
+/resources/product-hub /resources/product-hub.html 200
+/resources/sentinel-systems /resources/sentinel-systems.html 200
+/legal/privacy-policy /legal/privacy-policy.html 200
+/legal/terms-of-service /legal/terms-of-service.html 200
+/legal/mycirkle-privacy /legal/mycirkle-privacy.html 200
+/legal/mycirkle-terms /legal/mycirkle-terms.html 200
 
-# Fallback for SPA
-/* /index.html 200
+# Custom 404 fallback
+/* /404.html 404

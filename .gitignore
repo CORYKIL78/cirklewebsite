@@ -11,3 +11,28 @@ yarn-error.log*
 .env*
 .vercel
 .env*.local
+
+# SENSITIVE FILES - DO NOT COMMIT
+wrangler.toml
+vercel.json
+assets/js/config-store.js
+assets/js/
+node_modules/
+.wrangler/
+dist/
+build/
+*.local
+.env
+.env.production
+.env.development
+config*.js
+secrets*.js
+keys*.js
+
+# Build artifacts
+*.build.js
+*.min.js
+
+# IDE
+.vscode/settings.json
+.idea/
