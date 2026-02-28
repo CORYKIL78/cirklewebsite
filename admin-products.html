@@ -535,7 +535,12 @@
     if (loginForm) {
       loginForm.addEventListener('submit', login);
     }
-    restoreAdminSession();
+    // Force fresh login if ?login is in URL, otherwise try to restore session
+    if (window.location.search.includes('login')) {
+      localStorage.removeItem(ADMIN_SESSION_KEY);
+    } else {
+      restoreAdminSession();
+    }
 
     function switchTab(tab, btn) {
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));

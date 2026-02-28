@@ -285,35 +285,42 @@
 
     async function loadPurchases(){
       const container = document.getElementById('purchasesList');
+      const ordersContainer = document.getElementById('ordersList');
       container.innerHTML = '<p class="muted">Loading purchases...</p>';
+      ordersContainer.innerHTML = '<p class="muted">Loading orders...</p>';
       try{
         const response = await fetch(`${API_URL}/account/purchases?token=${sessionToken}`);
         const data = await response.json();
         if(!response.ok) throw new Error(data.error || 'Failed to load purchases');
 
         const purchases = data.purchases || [];
+        const orders = data.orders || [];
+
+        // Render purchases (individual products)
         if(!purchases.length){
           container.innerHTML = '<div class="purchase-item"><div><h3>No purchases yet</h3><p>Browse products to start your library.</p></div><a class="pill" href="/products">Browse Products</a></div>';
-          return;
+        } else {
+          container.innerHTML = purchases.map(function(purchase) {
+            var date = new Date(purchase.purchaseDate || purchase.completedAt || purchase.createdAt || Date.now()).toLocaleDateString();
+            var oid = purchase.orderId || 'N/A';
+            var priceStr = purchase.price ? '<p>Price: <strong>\u20ac' + Number(purchase.price).toFixed(2) + '</strong></p>' : '';
+            return '<div class="purchase-item"><div style="flex:1"><h3>' + (purchase.title || 'Product') + '</h3><p>Order: <strong>' + oid + '</strong></p><p>Purchased on ' + date + '</p>' + priceStr + '</div><button class="btn btn-primary" onclick="downloadProduct(\'' + (purchase.fileKey || '') + '\')">Download</button></div>';
+          }).join('');
         }
 
-        container.innerHTML = purchases.map(purchase => {
-          const date = new Date(purchase.completedAt || purchase.createdAt || Date.now()).toLocaleDateString();
-          const orderId = purchase.orderId || 'N/A';
-          return `
-            <div class="purchase-item">
-              <div style="flex:1">
-                <h3>${purchase.title || 'Product'}</h3>
-                <p>Order ID: <strong>${orderId}</strong></p>
-                <p>Purchased on ${date}</p>
-                ${purchase.total ? `<p>Total: <strong>€${Number(purchase.total).toFixed(2)}</strong></p>` : ''}
-              </div>
-              <button class="btn btn-primary" onclick="downloadProduct('${purchase.fileKey || ''}')">Download</button>
-            </div>
-          `;
-        }).join('');
+        // Render orders (grouped transactions)
+        if(!orders.length){
+          ordersContainer.innerHTML = '<p style="color:#86a7cb;text-align:center;padding:32px 16px">No orders found. Start shopping to see your orders here.</p>';
+        } else {
+          ordersContainer.innerHTML = orders.map(function(order) {
+            var date = new Date(order.purchaseDate || Date.now()).toLocaleDateString();
+            var productNames = (order.products || []).map(function(p){ return p.title || 'Product'; }).join(', ');
+            return '<div class="purchase-item"><div style="flex:1"><h3>Order ' + (order.orderId || 'N/A') + '</h3><p>' + productNames + '</p><p>Date: ' + date + '</p><p>Total: <strong>\u20ac' + Number(order.totalPrice || 0).toFixed(2) + '</strong></p></div><span class="pill">Completed</span></div>';
+          }).join('');
+        }
       }catch(err){
-        container.innerHTML = `<div class="purchase-item"><p style="color:#ff9bbf">${err.message}</p></div>`;
+        container.innerHTML = '<div class="purchase-item"><p style="color:#ff9bbf">' + err.message + '</p></div>';
+        ordersContainer.innerHTML = '<div class="purchase-item"><p style="color:#ff9bbf">' + err.message + '</p></div>';
       }
     }
 

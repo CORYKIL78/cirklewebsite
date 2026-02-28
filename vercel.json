@@ -79,6 +79,10 @@
       "destination": "/admin-products.html"
     },
     {
+      "source": "/product-dashboard",
+      "destination": "/product-dashboard.html"
+    },
+    {
       "source": "/resources/blogs",
       "destination": "/resources/blogs.html"
     },

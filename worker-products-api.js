@@ -649,7 +649,11 @@ export default {
 
         const customers = await getCustomers(env);
         const customer = customers.find(item => item.email === email);
-        return json({ email, purchases: customer ? customer.products : [] }, corsHeaders);
+        return json({
+          email,
+          purchases: customer ? (customer.products || []) : [],
+          orders: customer ? (customer.orders || []) : []
+        }, corsHeaders);
       }
 
       // Let Cloudflare handle static files via [site] configuration
@@ -685,26 +689,59 @@ async function upsertCustomer(env, payload) {
   const existing = customers.find(c => c.email === payload.email);
   const now = new Date().toISOString();
 
-  const customer = {
-    id: existing ? existing.id : `cust_${Date.now()}`,
-    firstName: payload.firstName,
-    email: payload.email,
+  // Build the order record for this purchase
+  const orderRecord = {
+    orderId: payload.orderId || ('ORD-' + Date.now()),
     products: payload.products,
-    purchaseDate: payload.purchaseDate || now,
     totalPrice: Number(payload.totalPrice || 0),
-    createdAt: existing ? existing.createdAt : now,
-    updatedAt: now
+    purchaseDate: payload.purchaseDate || now
   };
 
   if (existing) {
-    const index = customers.findIndex(c => c.id === existing.id);
-    customers[index] = customer;
-  } else {
-    customers.push(customer);
-  }
+    // Append new products to existing customer's products list
+    const existingProducts = Array.isArray(existing.products) ? existing.products : [];
+    const newProducts = Array.isArray(payload.products) ? payload.products : [];
+    const mergedProducts = existingProducts.concat(newProducts.map(p => ({
+      ...p,
+      orderId: orderRecord.orderId,
+      purchaseDate: orderRecord.purchaseDate
+    })));
 
-  await env.PRODUCTS_KV.put('customers_list', JSON.stringify(customers));
-  return customer;
+    // Append to orders history
+    const existingOrders = Array.isArray(existing.orders) ? existing.orders : [];
+    existingOrders.push(orderRecord);
+
+    const index = customers.findIndex(c => c.id === existing.id);
+    customers[index] = {
+      ...existing,
+      firstName: payload.firstName || existing.firstName,
+      products: mergedProducts,
+      orders: existingOrders,
+      totalPrice: Number(existing.totalPrice || 0) + Number(payload.totalPrice || 0),
+      updatedAt: now
+    };
+
+    await env.PRODUCTS_KV.put('customers_list', JSON.stringify(customers));
+    return customers[index];
+  } else {
+    const customer = {
+      id: `cust_${Date.now()}`,
+      firstName: payload.firstName,
+      email: payload.email,
+      products: (payload.products || []).map(p => ({
+        ...p,
+        orderId: orderRecord.orderId,
+        purchaseDate: orderRecord.purchaseDate
+      })),
+      orders: [orderRecord],
+      totalPrice: Number(payload.totalPrice || 0),
+      createdAt: now,
+      updatedAt: now
+    };
+    customers.push(customer);
+    await env.PRODUCTS_KV.put('customers_list', JSON.stringify(customers));
+    return customer;
+  }
 }
 
 function resolveProductsFromCart(cartItems, allProducts) {
@@ -1230,11 +1267,21 @@ function urlEncode(obj, prefix = '') {
           parts.push(urlEncode(item, arrayKey));
         } else {
           parts.push(`${encodeURIComponent(arrayKey)}=${encodeURIComponent(item)}`);
- 
+        }
+      });
+    } else if (typeof value === 'object' && value !== null) {
+      parts.push(urlEncode(value, fullKey));
+    } else {
+      parts.push(`${encodeURIComponent(fullKey)}=${encodeURIComponent(value)}`);
+    }
+  }
+
+  return parts.join('&');
+}
 
 async function sendDiscordPurchaseNotification(env, { customerName, email, products, totalPrice, sessionId }) {
   const webhookUrl = 'https://discord.com/api/webhooks/1477419426407120936/74cQB6ue3pYUgNlZOVFQ2qf1WXt8RE8ZvzLt4UMyuzDRe-9WCWCib7ZnatOFZzfM2D7s';
-  
+
   if (!webhookUrl) {
     console.warn('Discord webhook URL not configured');
     return { success: false, error: 'Webhook URL not configured' };
@@ -1259,36 +1306,36 @@ async function sendDiscordPurchaseNotification(env, { customerName, email, produ
 
   const embed = {
     title: 'New Purchase',
-    color: 16753920, // #00d4ff in decimal (cyan/blue)
+    color: 55551,
     fields: [
       {
         name: 'Location',
-        value: `[Website](https://shop.cirkledevelopment.co.uk) • **${customerName || 'Unknown'}**`,
+        value: '[Website](https://shop.cirkledevelopment.co.uk) - **' + (customerName || 'Unknown') + '**',
         inline: false
       },
       {
         name: 'Email',
-        value: `\`${email || 'unknown@example.com'}\``,
+        value: '`' + (email || 'unknown@example.com') + '`',
         inline: false
       },
       {
         name: 'Product',
-        value: `\`${productsList}\``,
+        value: '`' + productsList + '`',
         inline: false
       },
       {
         name: 'Method',
-        value: `\`Stripe\``,
+        value: '`Stripe`',
         inline: false
       },
       {
         name: 'Total',
-        value: `EUR €${(totalPrice || 0).toFixed(2)}`,
+        value: 'EUR \u20ac' + (totalPrice || 0).toFixed(2),
         inline: false
       }
     ],
     footer: {
-      text: `${formattedDate} ${formattedTime} • Cirkle Development`,
+      text: formattedDate + ' ' + formattedTime + ' - Cirkle Development',
       icon_url: 'https://cirklewebsite.vercel.app/assets/images/tlogo.png'
     },
     timestamp: now.toISOString()
@@ -1302,27 +1349,17 @@ async function sendDiscordPurchaseNotification(env, { customerName, email, produ
       },
       body: JSON.stringify({ embeds: [embed] })
     });
-    
+
     if (!response.ok) {
-      console.error('Discord webhook returned status:', response.status, response.statusText);
-      return { success: false, error: `Discord returned ${response.status}` };
+      const text = await response.text().catch(() => '');
+      console.error('Discord webhook failed:', response.status, text);
+      return { success: false, error: 'Discord returned ' + response.status };
     }
-    
+
     console.log('Discord notification sent successfully');
     return { success: true };
   } catch (err) {
     console.error('Failed to send Discord notification:', err.message);
     return { success: false, error: err.message };
   }
-}
-       }
-      });
-    } else if (typeof value === 'object' && value !== null) {
-      parts.push(urlEncode(value, fullKey));
-    } else {
-      parts.push(`${encodeURIComponent(fullKey)}=${encodeURIComponent(value)}`);
-    }
-  }
-
-  return parts.join('&');
 }
