@@ -16,10 +16,9 @@ yarn-error.log*
 wrangler.toml
 vercel.json
 
-# Assets folder excluded (images/css/js are deployment-specific)
-assets/js/config-store.js
-assets/js/admin.js
-assets/js/
+# Build artifacts
+*.build.js
+*.min.js
 
 node_modules/
 .wrangler/
@@ -29,13 +28,6 @@ build/
 .env
 .env.production
 .env.development
-config*.js
-secrets*.js
-keys*.js
-
-# Build artifacts
-*.build.js
-*.min.js
 
 # IDE
 .vscode/settings.json
