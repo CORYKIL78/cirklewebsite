@@ -54,6 +54,27 @@ p {
   color: var(--text-secondary) !important;
 }
 
+body.light-mode p {
+  color: var(--text-primary) !important;
+}
+
+body.light-mode .text-muted {
+  color: var(--text-muted) !important;
+}
+
+body.light-mode footer,
+body.light-mode .footer-section {
+  background: rgba(255, 255, 255, 0.95) !important;
+  color: var(--text-primary) !important;
+}
+
+.text-gradient {
+  background: linear-gradient(135deg, #10b981 0%, #06b6d4 50%, #0891b2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
 /* Button overrides */
 .btn-primary {
   background: linear-gradient(135deg, var(--primary), var(--primary-dark)) !important;
