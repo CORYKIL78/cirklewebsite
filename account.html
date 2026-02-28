@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>My Account - Cirkle Development</title>
+  <meta property="og:image" content="https://cirklewebsite.vercel.app/assets/images/Cirkle_Turns_-_1.webp"/>
   <link rel="shortcut icon" href="assets/images/tlogo.png" />
   <link rel="stylesheet" href="assets/css/style.css" />
   <style>
@@ -59,6 +60,13 @@
     .purchase-item h3{font-size:1rem;color:#fff;margin-bottom:4px}
     .purchase-item p{font-size:.85rem;color:#7ea0c3}
     .pill{display:inline-block;padding:7px 11px;border-radius:999px;font-size:.76rem;background:rgba(0,130,255,.18);border:1px solid rgba(0,130,255,.35);color:#a9d4ff}
+
+    .tabs{display:flex;gap:16px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:24px}
+    .tab-btn{padding:14px 20px;border:none;background:none;color:#90a4bf;font-weight:600;font-size:.95rem;cursor:pointer;border-bottom:3px solid transparent;transition:all .2s;position:relative;bottom:-1px}
+    .tab-btn.active{color:#fff;border-bottom-color:#00d4ff}
+    .tab-btn:hover:not(.active){color:#c8d8ec}
+    .tab-content{display:none}
+    .tab-content.active{display:block}
 
     .hidden{display:none}
     .top-actions{display:flex;justify-content:flex-end;gap:10px;margin-bottom:14px;flex-wrap:wrap}
@@ -116,10 +124,25 @@
     </section>
 
     <section class="card hidden" id="accountSection">
-      <h2>Your Purchases</h2>
+      <h2>Account</h2>
       <p class="muted">Signed in as <strong id="accountEmail"></strong></p>
 
-      <div class="purchase-list" id="purchasesList"></div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('purchases')">Purchases</button>
+        <button class="tab-btn" onclick="switchTab('orders')">Orders</button>
+      </div>
+
+      <div id="purchases" class="tab-content active">
+        <h3 style="font-size:1.1rem;margin-bottom:16px;color:#fff">Your Purchases</h3>
+        <div class="purchase-list" id="purchasesList"></div>
+      </div>
+
+      <div id="orders" class="tab-content">
+        <h3 style="font-size:1.1rem;margin-bottom:16px;color:#fff">Your Orders</h3>
+        <div class="purchase-list" id="ordersList">
+          <p style="color:#86a7cb;text-align:center;padding:32px 16px">No orders found. Start shopping to see your orders here.</p>
+        </div>
+      </div>
 
       <div class="btn-row" style="margin-top:18px">
         <button class="btn btn-secondary" onclick="logout()">Sign Out</button>
@@ -139,6 +162,18 @@
     const API_URL = 'https://cirkle-products-api.marcusray.workers.dev';
     let currentEmail = '';
     let sessionToken = '';
+
+    function switchTab(tabName) {
+      // Hide all tab contents
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+      // Deactivate all tab buttons
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      // Show selected tab content
+      const selectedTab = document.getElementById(tabName);
+      if (selectedTab) selectedTab.classList.add('active');
+      // Activate selected tab button
+      event.target.classList.add('active');
+    }
 
     function showError(message){
       const el = document.getElementById('loginError');

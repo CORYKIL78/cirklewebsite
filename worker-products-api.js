@@ -280,6 +280,22 @@ export default {
         return json({ success: true, client: clients[index] }, corsHeaders);
       }
 
+      if (method === 'DELETE' && path.match(/^\/marketing\/clients\/[^/]+$/)) {
+        const clientId = path.split('/')[3];
+        const data = await env.PRODUCTS_KV.get('marketing_clients_list');
+        const clients = data ? JSON.parse(data) : [];
+        const index = clients.findIndex(c => c.id === clientId);
+
+        if (index === -1) {
+          return json({ error: 'Client not found' }, corsHeaders, 404);
+        }
+
+        const deletedClient = clients.splice(index, 1)[0];
+        await env.PRODUCTS_KV.put('marketing_clients_list', JSON.stringify(clients));
+
+        return json({ success: true, message: 'Client deleted', client: deletedClient }, corsHeaders);
+      }
+
       if (method === 'POST' && path === '/admin/seed-test-product') {
         const products = await getProducts(env);
         const existing = products.find(p => p.id === 'test_stripe_product' || p.title === 'Stripe Test Product');

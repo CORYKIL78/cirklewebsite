@@ -9,7 +9,7 @@
   var depth = location.pathname.replace(/^\//, "").split("/").filter(Boolean).length;
   var prefix = depth <= 1 ? "" : "../".repeat(depth - 1);
   function r(p) { return prefix + p; }
-  var logoUrl = "assets/images/tlogo.png";
+  var logoUrl = "/assets/images/tlogo.png";
 
   var chevron = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l4 4 4-4"/></svg>';
 
