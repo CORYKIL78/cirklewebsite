@@ -1237,7 +1237,7 @@ async function sendDiscordPurchaseNotification(env, { customerName, email, produ
   
   if (!webhookUrl) {
     console.warn('Discord webhook URL not configured');
-    return;
+    return { success: false, error: 'Webhook URL not configured' };
   }
 
   const now = new Date();
@@ -1254,8 +1254,8 @@ async function sendDiscordPurchaseNotification(env, { customerName, email, produ
   });
 
   const productsList = products
-    .map(p => p.title)
-    .join(', ');
+    .map(p => p.title || 'Unknown Product')
+    .join(', ') || 'No products';
 
   const embed = {
     title: 'New Purchase',
@@ -1263,49 +1263,56 @@ async function sendDiscordPurchaseNotification(env, { customerName, email, produ
     fields: [
       {
         name: 'Location',
-        value: `[Website](https://shop.cirkledevelopment.co.uk) • **${customerName}**`,
+        value: `[Website](https://shop.cirkledevelopment.co.uk) • **${customerName || 'Unknown'}**`,
         inline: false
       },
       {
-        name: 'User Email',
-        value: `\`\`${email}\`\``,
+        name: 'Email',
+        value: `\`${email || 'unknown@example.com'}\``,
         inline: false
       },
       {
         name: 'Product',
-        value: `\`\`${productsList}\`\``,
+        value: `\`${productsList}\``,
         inline: false
       },
       {
         name: 'Method',
-        value: `\`\`Stripe\`\``,
+        value: `\`Stripe\``,
         inline: false
       },
       {
         name: 'Total',
-        value: `EUR €${totalPrice.toFixed(2)}`,
+        value: `EUR €${(totalPrice || 0).toFixed(2)}`,
         inline: false
       }
     ],
     footer: {
-      text: ` • ${formattedDate} ${formattedTime} • CCirkle Development`,
+      text: `${formattedDate} ${formattedTime} • Cirkle Development`,
       icon_url: 'https://cirklewebsite.vercel.app/assets/images/tlogo.png'
     },
     timestamp: now.toISOString()
   };
 
   try {
-    await fetch(webhookUrl, {
+    const response = await fetch(webhookUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({
-        embeds: [embed]
-      })
+      body: JSON.stringify({ embeds: [embed] })
     });
+    
+    if (!response.ok) {
+      console.error('Discord webhook returned status:', response.status, response.statusText);
+      return { success: false, error: `Discord returned ${response.status}` };
+    }
+    
+    console.log('Discord notification sent successfully');
+    return { success: true };
   } catch (err) {
-    console.error('Failed to send Discord notification:', err);
+    console.error('Failed to send Discord notification:', err.message);
+    return { success: false, error: err.message };
   }
 }
        }

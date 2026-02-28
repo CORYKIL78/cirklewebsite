@@ -55,6 +55,7 @@
       var json = await res.json();
       var rows = Array.isArray(json) ? json : (json.products || json.data || []);
       var normalized = rows.map(normalize).filter(function (p) { return p.id; });
+      console.log("Products loaded:", normalized.length, normalized);
       return setCache(normalized);
     } catch (e) {
       console.warn("Products sync failed, using cache:", e.message);
@@ -84,6 +85,7 @@
     }
 
     el.innerHTML = list.map(function (p, i) {
+      console.log("Rendering product:", p.title, "Image:", p.image);
       var img = p.image
         ? '<img src="' + p.image + '" alt="' + p.title + '" loading="lazy" style="width:100%;height:280px;object-fit:cover;border-radius:12px;background:linear-gradient(135deg,rgba(0,180,255,.1),rgba(16,185,129,.1))" />'
         : '<div style="width:100%;height:280px;background:linear-gradient(135deg,rgba(0,180,255,.1),rgba(16,185,129,.1));border-radius:12px;display:flex;align-items:center;justify-content:center;color:#90a4bf;font-size:.9rem">Product Image</div>';
@@ -246,6 +248,43 @@
     
     return modal;
   }
+
+  // Test data seeding - for debugging
+  window.CirkleProducts.seedTestData = function() {
+    var testProducts = [
+      {
+        id: 'test_1',
+        title: 'Test',
+        price: '€4.00',
+        description: 'Test product',
+        image: 'https://placehold.co/640x360/0b1b33/9fd8ff?text=Test+Product+1',
+        featured: true,
+        status: 'active',
+        inventoryCount: null,
+        sales: 123,
+        currency: 'EUR',
+        rawPrice: 4.00,
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: 'test_2',
+        title: 'Premium Script Pack',
+        price: '€19.99',
+        description: 'Advanced scripting tools for development',
+        image: 'https://placehold.co/640x360/18243b/00d4ff?text=Premium+Scripts',
+        featured: true,
+        status: 'active',
+        inventoryCount: null,
+        sales: 45,
+        currency: 'EUR',
+        rawPrice: 19.99,
+        createdAt: new Date().toISOString()
+      }
+    ];
+    setCache(testProducts);
+    console.log('Test data seeded:', testProducts);
+    return testProducts;
+  };
 
   if (document.getElementById("productsGrid")) {
     sync(false).then(function (cache) {
