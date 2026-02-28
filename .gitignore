@@ -15,8 +15,12 @@ yarn-error.log*
 # SENSITIVE FILES - DO NOT COMMIT
 wrangler.toml
 vercel.json
+
+# Assets folder excluded (images/css/js are deployment-specific)
 assets/js/config-store.js
+assets/js/admin.js
 assets/js/
+
 node_modules/
 .wrangler/
 dist/
@@ -36,3 +40,7 @@ keys*.js
 # IDE
 .vscode/settings.json
 .idea/
+
+# Source maps (expose code)
+*.map
+*.min.js.map
