@@ -20,6 +20,7 @@
     @keyframes scaleIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
     @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
     @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+    @keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 
     .auth{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:rgba(5,13,26,.95);backdrop-filter:blur(4px);z-index:200;animation:fadeIn .3s}
     .auth-card{width:min(460px,100%);background:linear-gradient(180deg,rgba(10,22,45,.94),rgba(7,14,29,.95));border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.55);animation:scaleIn .4s cubic-bezier(.34,1.56,.64,1)}
@@ -86,19 +87,28 @@
 
     .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.62);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:20px;z-index:300;animation:fadeIn .2s}
     .modal.open{display:flex}
-    .modal-card{width:min(520px,100%);background:linear-gradient(180deg,rgba(10,22,45,.98),rgba(7,14,29,.96));border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:20px;box-shadow:0 40px 100px rgba(0,0,0,.6);animation:scaleIn .3s cubic-bezier(.34,1.56,.64,1)}
+    .modal-card{width:min(520px,100%);background:linear-gradient(180deg,rgba(10,22,45,.98),rgba(7,14,29,.96));border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:20px;box-shadow:0 40px 100px rgba(0,0,0,.6);animation:scaleIn .3s cubic-bezier(.34,1.56,.64,1);max-height:85vh;overflow-y:auto}
     .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.08)}
     .modal-header h2{margin:0;font-size:1.1rem;color:#fff}
     .modal-close{background:none;border:none;color:#9ab9db;cursor:pointer;font-size:1.4rem;padding:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;transition:.2s}
     .modal-close:hover{color:#fff;transform:rotate(90deg)}
-    .modal-body{max-height:60vh;overflow-y:auto;padding-right:8px}
+    .modal-body{padding-right:8px}
     .modal-body::-webkit-scrollbar{width:6px}
     .modal-body::-webkit-scrollbar-track{background:rgba(255,255,255,.05)}
     .modal-body::-webkit-scrollbar-thumb{background:rgba(0,180,255,.3);border-radius:3px}
-    .detail-item{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.06)}
-    .detail-label{font-size:.78rem;color:#9ab9db;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
-    .detail-value{font-size:.95rem;color:#fff;font-weight:500}
-    .detail-section{margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}
+
+    .file-upload-area{border:2px dashed rgba(0,180,255,.3);border-radius:10px;padding:16px;text-align:center;cursor:pointer;transition:.2s;background:rgba(0,180,255,.03)}
+    .file-upload-area:hover{border-color:rgba(0,180,255,.6);background:rgba(0,180,255,.08)}
+    .file-upload-area.dragover{border-color:#00b4ff;background:rgba(0,180,255,.12)}
+    .file-item{display:flex;justify-content:space-between;align-items:center;padding:10px;background:rgba(255,255,255,.03);border-radius:8px;margin-bottom:8px;border-left:3px solid #00b4ff}
+    .file-item-name{font-size:.9rem;color:#fff;flex:1;word-break:break-word}
+    .file-item-size{font-size:.8rem;color:#9ab9db;margin:0 12px}
+    .btn-remove-file{background:rgba(255,0,100,.2);border:1px solid rgba(255,0,100,.4);color:#ff9fc8;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:.75rem;transition:.2s}
+    .btn-remove-file:hover{background:rgba(255,0,100,.4)}
+
+    .loading-screen{display:none;position:fixed;inset:0;background:linear-gradient(135deg,rgba(5,13,26,.98),rgba(7,14,29,.96));backdrop-filter:blur(8px);z-index:500;align-items:center;justify-content:center;flex-direction:column}
+    .loading-screen.show{display:flex}
+    .loading-spinner{width:50px;height:50px;border:3px solid rgba(0,180,255,.2);border-top:3px solid #00b4ff;border-radius:50%;animation:spin 1s linear infinite}
 
     .toast-container{position:fixed;bottom:20px;right:20px;z-index:400;pointer-events:none}
     .toast{background:linear-gradient(135deg,rgba(0,220,120,.16),rgba(0,200,100,.1));border:1px solid rgba(0,220,120,.28);border-radius:10px;padding:14px 16px;color:#9ef2c8;margin-bottom:8px;animation:slideInUp .3s;max-width:320px;box-shadow:0 10px 30px rgba(0,0,0,.3);pointer-events:auto}
@@ -128,6 +138,11 @@
     </div>
   </section>
 
+  <div class="loading-screen" id="loadingScreen">
+    <div class="loading-spinner"></div>
+    <div style="margin-top:20px;color:#a7d3ff;font-size:.95rem">Loading Admin Portal...</div>
+  </div>
+
   <section class="dash" id="dash">
     <header class="top">
       <div class="top-left"><div class="logo" style="width:36px;height:36px">CD</div><h1>Cirkle Admin Portal</h1></div>
@@ -146,22 +161,10 @@
       <main class="main">
         <section id="tab-products" class="panel active">
           <div class="card">
-            <h2>Create / Update Product</h2>
-            <div class="status-msg" id="productStatus"></div>
-            <div class="grid-2">
-              <div class="form-group"><label>Title</label><input id="pTitle" /></div>
-              <div class="form-group"><label>Price (EUR)</label><input id="pPrice" type="number" step="0.01" /></div>
+            <h2>Products Management</h2>
+            <div style="display:flex;gap:8px;margin-bottom:16px">
+              <button class="btn btn-primary" onclick="openAddProductModal()">➕ Add Product</button>
             </div>
-            <div class="form-group"><label>Description</label><textarea id="pDescription" rows="4"></textarea></div>
-            <div class="form-group"><label>Cover Image URL (optional)</label><input id="pCoverImage" /></div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
-              <button class="btn btn-primary" onclick="saveProduct()">💾 Save Product</button>
-              <button class="btn btn-secondary" onclick="resetProductForm()">↻ Reset</button>
-              <button class="btn btn-secondary" onclick="seedTestProduct()">⚡ Seed Test</button>
-            </div>
-          </div>
-          <div class="card">
-            <h2>Products List</h2>
             <div class="list" id="productsList"></div>
           </div>
         </section>
@@ -175,9 +178,6 @@
           </div>
           <div class="card">
             <h2>Page Analytics</h2>
-            <div style="display:flex;gap:8px;margin-bottom:12px">
-              <button class="btn btn-secondary btn-sm" onclick="resetAnalytics()">🗑️ Clear Data</button>
-            </div>
             <div class="list" id="analyticsList" style="max-height:300px;overflow:auto"></div>
           </div>
         </section>
@@ -185,22 +185,16 @@
         <section id="tab-customers" class="panel">
           <div class="card">
             <h2>Customers</h2>
-            <div class="status-msg" id="customersStatus"></div>
             <div class="list" id="customersList"></div>
           </div>
         </section>
 
         <section id="tab-blogs" class="panel">
           <div class="card">
-            <h2>Create Blog Post</h2>
-            <div class="status-msg" id="blogStatus"></div>
-            <div class="form-group"><label>Title</label><input id="bTitle" /></div>
-            <div class="form-group"><label>Category</label><input id="bCategory" placeholder="Update, News, Tutorial"/></div>
-            <div class="form-group"><label>Content</label><textarea id="bContent" rows="6"></textarea></div>
-            <div style="display:flex;gap:8px"><button class="btn btn-primary" onclick="saveBlog()">📝 Publish</button><button class="btn btn-secondary" onclick="resetBlogForm()">Cancel</button></div>
-          </div>
-          <div class="card">
-            <h2>Blogs List</h2>
+            <h2>Blogs Management</h2>
+            <div style="display:flex;gap:8px;margin-bottom:16px">
+              <button class="btn btn-primary" onclick="openAddBlogModal()">➕ Add Blog Post</button>
+            </div>
             <div class="list" id="blogsList"></div>
           </div>
         </section>
@@ -211,25 +205,10 @@
             <div class="stat"><div class="k">Active Subscriptions</div><div class="v" id="mActive">0</div></div>
           </div>
           <div class="card">
-            <h2>Create Marketing Client</h2>
-            <div class="status-msg" id="marketingStatus"></div>
-            <div class="grid-2">
-              <div class="form-group"><label>Business Name</label><input id="mBusinessName" /></div>
-              <div class="form-group"><label>Business Email</label><input id="mBusinessEmail" type="email" /></div>
+            <h2>Marketing Clients Management</h2>
+            <div style="display:flex;gap:8px;margin-bottom:16px">
+              <button class="btn btn-primary" onclick="openAddMarketingModal()">➕ Add Client</button>
             </div>
-            <div class="grid-2">
-              <div class="form-group"><label>Discord Server</label><input id="mDiscordServer" /></div>
-              <div class="form-group"><label>Roblox Community Link</label><input id="mRobloxCommunity" /></div>
-            </div>
-            <div class="grid-2">
-              <div class="form-group"><label>Representative Name</label><input id="mRepName" /></div>
-              <div class="form-group"><label>Discord Username</label><input id="mDiscordUser" /></div>
-            </div>
-            <div class="form-group"><label>Pricing Plan</label><select id="mPricing"><option>Starter</option><option>Growth</option><option>Enterprise</option></select></div>
-            <button class="btn btn-primary" onclick="createMarketingClient()">✨ Create Client</button>
-          </div>
-          <div class="card">
-            <h2>Marketing Clients</h2>
             <div class="list" id="marketingClientsList"></div>
           </div>
         </section>
@@ -239,10 +218,177 @@
 
   <div class="toast-container" id="toastContainer"></div>
 
+  <!-- Product Add Modal -->
+  <div class="modal" id="productModal">
+    <div class="modal-card">
+      <div class="modal-header"><h2>Add Product</h2><button class="modal-close" onclick="closeProductModal()">×</button></div>
+      <div class="modal-body">
+        <div class="form-group"><label>Title</label><input id="pTitle" /></div>
+        <div class="form-group"><label>Description</label><textarea id="pDescription" rows="4"></textarea></div>
+        <div class="form-group"><label>Price (EUR)</label><input id="pPrice" type="number" step="0.01" /></div>
+        
+        <div class="form-group"><label>Product Banner Images (Min 1, Max 10)</label>
+          <div class="file-upload-area" id="bannerDropZone" onclick="clickBannerUpload()" ondrop="handleBannerDrop(event)" ondragover="event.preventDefault(); this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')">
+            <div style="color:#9ab9db"><strong>Click to upload or drag & drop</strong></div>
+            <div style="font-size:.8rem;color:#6b8aaa;margin-top:4px">PNG, JPG, WebP (Max 5MB each)</div>
+            <input type="file" id="bannerFileInput" multiple accept="image/*" style="display:none" onchange="handleBannerSelect()" />
+          </div>
+          <div id="bannerList" style="margin-top:12px"></div>
+        </div>
+
+        <div class="form-group"><label>Product Files (Min 1, Max 10)</label>
+          <div class="file-upload-area" id="filesDropZone" onclick="clickFilesUpload()" ondrop="handleFilesDrop(event)" ondragover="event.preventDefault(); this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')">
+            <div style="color:#9ab9db"><strong>Click to upload or drag & drop</strong></div>
+            <div style="font-size:.8rem;color:#6b8aaa;margin-top:4px">ZIP, RAR, or any files (Max 50MB each)</div>
+            <input type="file" id="filesFileInput" multiple style="display:none" onchange="handleFilesSelect()" />
+          </div>
+          <div id="filesList" style="margin-top:12px"></div>
+        </div>
+
+        <div class="form-group"><label>Publish Status</label>
+          <select id="pStatus" onchange="updatePublishStatus()">
+            <option value="draft">📋 Draft</option>
+            <option value="published">✅ Published</option>
+            <option value="limited-copies">⏱️ Limited Copies</option>
+          </select>
+        </div>
+
+        <div id="copiesContainer" style="display:none">
+          <div class="form-group"><label>Number of Copies</label><input id="pCopies" type="number" min="1" value="5" /></div>
+        </div>
+      </div>
+      <div style="padding:16px;border-top:1px solid rgba(255,255,255,.08);display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeProductModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveProduct()">Save Product</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Product Edit Modal -->
+  <div class="modal" id="editProductModal">
+    <div class="modal-card">
+      <div class="modal-header"><h2>Edit Product</h2><button class="modal-close" onclick="closeEditProductModal()">×</button></div>
+      <div class="modal-body">
+        <div class="form-group"><label>Title</label><input id="ePTitle" /></div>
+        <div class="form-group"><label>Description</label><textarea id="ePDescription" rows="4"></textarea></div>
+        <div class="form-group"><label>Price (EUR)</label><input id="ePPrice" type="number" step="0.01" /></div>
+        
+        <div class="form-group"><label>Product Banner Images</label>
+          <div id="eBannerList" style="margin-top:12px;margin-bottom:12px"></div>
+          <div class="file-upload-area" id="eBannerDropZone" onclick="clickEditBannerUpload()" ondrop="handleEditBannerDrop(event)" ondragover="event.preventDefault(); this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')">
+            <div style="color:#9ab9db"><strong>+ Click to add more or drag & drop</strong></div>
+            <input type="file" id="eBannerFileInput" multiple accept="image/*" style="display:none" onchange="handleEditBannerSelect()" />
+          </div>
+        </div>
+
+        <div class="form-group"><label>Product Files</label>
+          <div id="eFilesList" style="margin-top:12px;margin-bottom:12px"></div>
+          <div class="file-upload-area" id="eFilesDropZone" onclick="clickEditFilesUpload()" ondrop="handleEditFilesDrop(event)" ondragover="event.preventDefault(); this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')">
+            <div style="color:#9ab9db"><strong>+ Click to add more or drag & drop</strong></div>
+            <input type="file" id="eFilesFileInput" multiple style="display:none" onchange="handleEditFilesSelect()" />
+          </div>
+        </div>
+
+        <div class="form-group"><label>Publish Status</label>
+          <select id="ePStatus" onchange="updateEditPublishStatus()">
+            <option value="draft">📋 Draft</option>
+            <option value="published">✅ Published</option>
+            <option value="limited-copies">⏱️ Limited Copies</option>
+          </select>
+        </div>
+
+        <div id="eCopiesContainer" style="display:none">
+          <div class="form-group"><label>Number of Copies Left</label><input id="ePCopies" type="number" min="0" /></div>
+        </div>
+
+        <div class="form-group" style="margin-top:16px">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <input type="checkbox" id="eShowOutOfStock" />
+            <span>Mark as Out of Stock</span>
+          </label>
+        </div>
+      </div>
+      <div style="padding:16px;border-top:1px solid rgba(255,255,255,.08);display:flex;gap:8px;justify-content:space-between">
+        <button class="btn btn-danger" onclick="confirmDeleteProduct()">🗑️ Delete</button>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-secondary" onclick="closeEditProductModal()">Cancel</button>
+          <button class="btn btn-primary" onclick="updateProduct()">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Blog Modal -->
+  <div class="modal" id="blogModal">
+    <div class="modal-card">
+      <div class="modal-header"><h2 id="blogModalTitle">Add Blog Post</h2><button class="modal-close" onclick="closeBlogModal()">×</button></div>
+      <div class="modal-body">
+        <div class="form-group"><label>Title</label><input id="bTitle" /></div>
+        <div class="form-group"><label>Category</label><input id="bCategory" placeholder="Update, News, Tutorial" /></div>
+        <div class="form-group"><label>Content</label><textarea id="bContent" rows="6"></textarea></div>
+      </div>
+      <div style="padding:16px;border-top:1px solid rgba(255,255,255,.08);display:flex;gap:8px;justify-content:space-between">
+        <button class="btn btn-danger" id="blogDeleteBtn" style="display:none" onclick="confirmDeleteBlog()">🗑️ Delete</button>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-secondary" onclick="closeBlogModal()">Cancel</button>
+          <button class="btn btn-primary" onclick="saveBlog()">Publish</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Marketing Modal -->
+  <div class="modal" id="marketingModal">
+    <div class="modal-card">
+      <div class="modal-header"><h2>Add Marketing Client</h2><button class="modal-close" onclick="closeMarketingModal()">×</button></div>
+      <div class="modal-body">
+        <div class="grid-2">
+          <div class="form-group"><label>Business Name</label><input id="mBusinessName" /></div>
+          <div class="form-group"><label>Business Email</label><input id="mBusinessEmail" type="email" /></div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group"><label>Discord Server</label><input id="mDiscordServer" /></div>
+          <div class="form-group"><label>Roblox Community Link</label><input id="mRobloxCommunity" /></div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group"><label>Representative Name</label><input id="mRepName" /></div>
+          <div class="form-group"><label>Discord Username</label><input id="mDiscordUser" /></div>
+        </div>
+        <div class="form-group"><label>Pricing Plan</label>
+          <select id="mPricing">
+            <option>Starter</option>
+            <option>Growth</option>
+            <option>Enterprise</option>
+          </select>
+        </div>
+      </div>
+      <div style="padding:16px;border-top:1px solid rgba(255,255,255,.08);display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeMarketingModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="createMarketingClient()">Create Client</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail Modal -->
   <div class="modal" id="detailModal">
     <div class="modal-card">
       <div class="modal-header"><h2 id="detailTitle">Details</h2><button class="modal-close" onclick="closeDetailModal()">×</button></div>
+      <div style="padding:16px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;gap:8px;justify-content:flex-end" id="detailActions"></div>
       <div class="modal-body" id="detailBody"></div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div class="modal" id="confirmModal">
+    <div class="modal-card" style="width:min(420px,100%)">
+      <div class="modal-header"><h2 id="confirmTitle">Confirm</h2><button class="modal-close" onclick="closeConfirm()">×</button></div>
+      <div class="modal-body">
+        <p id="confirmMessage" style="color:#d1e4fb;margin-bottom:16px"></p>
+      </div>
+      <div style="padding:16px;border-top:1px solid rgba(255,255,255,.08);display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeConfirm()">Cancel</button>
+        <button class="btn btn-danger" id="confirmBtn" onclick="">Confirm</button>
+      </div>
     </div>
   </div>
 
@@ -261,7 +407,20 @@
     let marketingClients = [];
     let customers = [];
     let editingProductId = null;
+    let editingBlogId = null;
+    let tempBanners = [];
+    let tempFiles = [];
+    let editTempBanners = [];
+    let editTempFiles = [];
     const loadedTabs = new Set();
+
+    function showLoading() {
+      document.getElementById('loadingScreen').classList.add('show');
+    }
+
+    function hideLoading() {
+      document.getElementById('loadingScreen').classList.remove('show');
+    }
 
     function toast(msg, type = 'success') {
       const container = document.getElementById('toastContainer');
@@ -270,13 +429,6 @@
       el.textContent = msg;
       container.appendChild(el);
       setTimeout(() => el.remove(), 2800);
-    }
-
-    function setStatus(id, msg, type = 'success') {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.className = `status-msg ${type}`;
-      el.textContent = msg;
     }
 
     function logout() {
@@ -289,6 +441,7 @@
       const pin = document.getElementById('pin').value.trim();
       const error = document.getElementById('loginError');
       const admin = ADMINS[discordId];
+      
       if (!admin) {
         error.style.display = 'block';
         error.textContent = 'Discord ID not found';
@@ -300,11 +453,15 @@
         return;
       }
 
-      document.getElementById('auth').style.display = 'none';
-      document.getElementById('dash').style.display = 'grid';
-      document.getElementById('userName').textContent = admin.name;
-      toast(`Welcome back, ${admin.name}!`, 'info');
-      switchTab('products', document.querySelector('.nav-btn.active'));
+      showLoading();
+      setTimeout(() => {
+        document.getElementById('auth').style.display = 'none';
+        document.getElementById('dash').style.display = 'grid';
+        document.getElementById('userName').textContent = admin.name;
+        toast(`Welcome back, ${admin.name}!`, 'info');
+        hideLoading();
+        switchTab('products', document.querySelector('.nav-btn.active'));
+      }, 1500);
     }
 
     function switchTab(tab, btn) {
@@ -321,122 +478,415 @@
       if (tab === 'marketing') return loadMarketingClients();
     }
 
+    // ===== PRODUCTS =====
+    function openAddProductModal() {
+      editingProductId = null;
+      tempBanners = [];
+      tempFiles = [];
+      document.querySelector('#productModal .modal-header h2').textContent = 'Add Product';
+      document.getElementById('pTitle').value = '';
+      document.getElementById('pDescription').value = '';
+      document.getElementById('pPrice').value = '';
+      document.getElementById('pStatus').value = 'draft';
+      document.getElementById('bannerList').innerHTML = '';
+      document.getElementById('filesList').innerHTML = '';
+      document.getElementById('copiesContainer').style.display = 'none';
+      document.getElementById('productModal').classList.add('open');
+    }
+
+    function closeProductModal() {
+      document.getElementById('productModal').classList.remove('open');
+      tempBanners = [];
+      tempFiles = [];
+    }
+
+    function clickBannerUpload() { document.getElementById('bannerFileInput').click(); }
+    function clickFilesUpload() { document.getElementById('filesFileInput').click(); }
+    function clickEditBannerUpload() { document.getElementById('eBannerFileInput').click(); }
+    function clickEditFilesUpload() { document.getElementById('eFilesFileInput').click(); }
+
+    function handleBannerDrop(e) {
+      e.preventDefault();
+      document.getElementById('bannerDropZone').classList.remove('dragover');
+      handleBannerFiles(e.dataTransfer.files);
+    }
+
+    function handleBannerSelect() {
+      handleBannerFiles(document.getElementById('bannerFileInput').files);
+    }
+
+    function handleBannerFiles(files) {
+      if (tempBanners.length >= 10) {
+        toast('Maximum 10 banners allowed', 'error');
+        return;
+      }
+      for (let file of files) {
+        if (tempBanners.length >= 10) break;
+        if (file.size > 5 * 1024 * 1024) {
+          toast(`File ${file.name} exceeds 5MB`, 'error');
+          continue;
+        }
+        tempBanners.push(file);
+      }
+      updateBannerList();
+    }
+
+    function updateBannerList() {
+      const list = document.getElementById('bannerList');
+      list.innerHTML = tempBanners.map((f, i) => `
+        <div class="file-item">
+          <span class="file-item-name">📷 ${f.name}</span>
+          <span class="file-item-size">${(f.size / 1024 / 1024).toFixed(2)}MB</span>
+          <button type="button" class="btn-remove-file" onclick="removeBanner(${i})">Remove</button>
+        </div>
+      `).join('');
+      document.getElementById('bannerFileInput').value = '';
+    }
+
+    function removeBanner(idx) {
+      tempBanners.splice(idx, 1);
+      updateBannerList();
+    }
+
+    function handleFilesDrop(e) {
+      e.preventDefault();
+      document.getElementById('filesDropZone').classList.remove('dragover');
+      handleProductFiles(e.dataTransfer.files);
+    }
+
+    function handleFilesSelect() {
+      handleProductFiles(document.getElementById('filesFileInput').files);
+    }
+
+    function handleProductFiles(files) {
+      if (tempFiles.length >= 10) {
+        toast('Maximum 10 files allowed', 'error');
+        return;
+      }
+      for (let file of files) {
+        if (tempFiles.length >= 10) break;
+        if (file.size > 50 * 1024 * 1024) {
+          toast(`File ${file.name} exceeds 50MB`, 'error');
+          continue;
+        }
+        tempFiles.push(file);
+      }
+      updateFilesList();
+    }
+
+    function updateFilesList() {
+      const list = document.getElementById('filesList');
+      list.innerHTML = tempFiles.map((f, i) => `
+        <div class="file-item">
+          <span class="file-item-name">📁 ${f.name}</span>
+          <span class="file-item-size">${(f.size / 1024 / 1024).toFixed(2)}MB</span>
+          <button type="button" class="btn-remove-file" onclick="removeFile(${i})">Remove</button>
+        </div>
+      `).join('');
+      document.getElementById('filesFileInput').value = '';
+    }
+
+    function removeFile(idx) {
+      tempFiles.splice(idx, 1);
+      updateFilesList();
+    }
+
+    function updatePublishStatus() {
+      document.getElementById('copiesContainer').style.display = document.getElementById('pStatus').value === 'limited-copies' ? 'block' : 'none';
+    }
+
+    async function saveProduct() {
+      if (tempBanners.length === 0) {
+        toast('Please add at least 1 banner image', 'error');
+        return;
+      }
+      if (tempFiles.length === 0) {
+        toast('Please add at least 1 product file', 'error');
+        return;
+      }
+
+      const title = document.getElementById('pTitle').value.trim();
+      const desc = document.getElementById('pDescription').value.trim();
+      const price = parseFloat(document.getElementById('pPrice').value);
+      const status = document.getElementById('pStatus').value;
+      const copies = status === 'limited-copies' ? parseInt(document.getElementById('pCopies').value) : null;
+
+      if (!title || !desc || Number.isNaN(price)) {
+        toast('Please fill in all required fields', 'error');
+        return;
+      }
+
+      const payload = { title, description: desc, price, status, inventoryCount: copies, currency: 'EUR' };
+      const formData = new FormData();
+      formData.append('data', JSON.stringify(payload));
+      tempBanners.forEach((b, i) => formData.append(`banner_${i}`, b));
+      tempFiles.forEach((f, i) => formData.append(`file_${i}`, f));
+
+      try {
+        const endpoint = editingProductId ? `${API_URL}/products/${editingProductId}` : `${API_URL}/products`;
+        const method = editingProductId ? 'PUT' : 'POST';
+        const res = await fetch(endpoint, { method, body: formData });
+        const data = await res.json();
+
+        if (!res.ok) {
+          toast(data.error || 'Failed to save product', 'error');
+          return;
+        }
+
+        toast('Product saved successfully!');
+        closeProductModal();
+        await loadProducts();
+      } catch (e) {
+        toast('Error: ' + e.message, 'error');
+      }
+    }
+
     async function loadProducts() {
-      const res = await fetch(`${API_URL}/products`);
-      products = await res.json();
+      try {
+        const res = await fetch(`${API_URL}/products`);
+        products = await res.json();
+      } catch {
+        products = [];
+      }
+
       const list = document.getElementById('productsList');
       if (!products.length) {
         list.innerHTML = '<div class="row"><p>No products yet.</p></div>';
         return;
       }
-      list.innerHTML = products.map(p => `
-        <div class="row">
-          <div>
-            <h3>${p.title}</h3>
-            <p>€${Number(p.price || 0).toFixed(2)} · Status: ${p.status || 'active'}${p.status === 'limited-copies' ? ` · ${Number(p.inventoryCount || 0)} copies left` : ''} · Purchases: ${Number(p.purchases || 0)}</p>
+
+      list.innerHTML = products.map(p => {
+        let statusBadge = '✅ Published';
+        if (p.status === 'draft') statusBadge = '📋 Draft';
+        else if (p.status === 'limited-copies') statusBadge = `⏱️ Limited (${p.inventoryCount || 0} left)`;
+        if (p.outOfStock) statusBadge += ' · Out of Stock';
+        
+        return `
+          <div class="row">
+            <div>
+              <h3>${p.title}</h3>
+              <p>€${Number(p.price || 0).toFixed(2)} · ${statusBadge}</p>
+            </div>
+            <div class="actions">
+              <button class="btn btn-secondary btn-sm" onclick="openEditProductModal('${p.id}')">Edit</button>
+            </div>
           </div>
-          <div class="actions">
-            <button class="btn btn-secondary btn-sm" onclick="editProduct('${p.id}')">Edit</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteProduct('${p.id}')">Delete</button>
-          </div>
+        `;
+      }).join('');
+    }
+
+    async function openEditProductModal(id) {
+      const product = products.find(p => p.id === id);
+      if (!product) return;
+
+      editingProductId = id;
+      editTempBanners = [];
+      editTempFiles = [];
+
+      document.getElementById('ePTitle').value = product.title || '';
+      document.getElementById('ePDescription').value = product.description || '';
+      document.getElementById('ePPrice').value = product.price || '';
+      document.getElementById('ePStatus').value = product.status || 'draft';
+      document.getElementById('eShowOutOfStock').checked = product.outOfStock || false;
+      
+      if (product.status === 'limited-copies') {
+        document.getElementById('ePCopies').value = product.inventoryCount || 0;
+      }
+
+      updateEditPublishStatus();
+      updateEditBannerList();
+      updateEditFilesList();
+      document.getElementById('editProductModal').classList.add('open');
+    }
+
+    function closeEditProductModal() {
+      document.getElementById('editProductModal').classList.remove('open');
+      editingProductId = null;
+      editTempBanners = [];
+      editTempFiles = [];
+    }
+
+    function updateEditPublishStatus() {
+      document.getElementById('eCopiesContainer').style.display = document.getElementById('ePStatus').value === 'limited-copies' ? 'block' : 'none';
+    }
+
+    function handleEditBannerDrop(e) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('dragover');
+      handleEditBannerFiles(e.dataTransfer.files);
+    }
+
+    function handleEditBannerSelect() {
+      handleEditBannerFiles(document.getElementById('eBannerFileInput').files);
+    }
+
+    function handleEditBannerFiles(files) {
+      if (editTempBanners.length >= 10) {
+        toast('Maximum 10 banners allowed', 'error');
+        return;
+      }
+      for (let file of files) {
+        if (editTempBanners.length >= 10) break;
+        if (file.size > 5 * 1024 * 1024) {
+          toast(`File ${file.name} exceeds 5MB`, 'error');
+          continue;
+        }
+        editTempBanners.push(file);
+      }
+      updateEditBannerList();
+    }
+
+    function updateEditBannerList() {
+      const list = document.getElementById('eBannerList');
+      list.innerHTML = editTempBanners.map((f, i) => `
+        <div class="file-item">
+          <span class="file-item-name">📷 ${f.name}</span>
+          <span class="file-item-size">${(f.size / 1024 / 1024).toFixed(2)}MB</span>
+          <button type="button" class="btn-remove-file" onclick="removeEditBanner(${i})">Remove</button>
         </div>
       `).join('');
+      document.getElementById('eBannerFileInput').value = '';
     }
 
-    function editProduct(id) {
-      const product = products.find(item => item.id === id);
-      if (!product) return;
-      editingProductId = id;
-      document.getElementById('pTitle').value = product.title || '';
-      document.getElementById('pPrice').value = product.price || '';
-      document.getElementById('pDescription').value = product.description || '';
-      document.getElementById('pCoverImage').value = product.coverImage || '';
+    function removeEditBanner(idx) {
+      editTempBanners.splice(idx, 1);
+      updateEditBannerList();
     }
 
-    function resetProductForm() {
-      editingProductId = null;
-      ['pTitle', 'pPrice', 'pDescription', 'pCoverImage'].forEach(id => {
-        document.getElementById(id).value = '';
-      });
+    function handleEditFilesDrop(e) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('dragover');
+      handleEditProductFiles(e.dataTransfer.files);
     }
 
-    async function saveProduct() {
-      const payload = {
-        title: document.getElementById('pTitle').value.trim(),
-        price: parseFloat(document.getElementById('pPrice').value),
-        description: document.getElementById('pDescription').value.trim(),
-        coverImage: document.getElementById('pCoverImage').value.trim(),
-        currency: 'EUR'
-      };
+    function handleEditFilesSelect() {
+      handleEditProductFiles(document.getElementById('eFilesFileInput').files);
+    }
 
-      if (!payload.title || Number.isNaN(payload.price) || !payload.description) {
-        toast('Title, valid price, and description are required', 'error');
+    function handleEditProductFiles(files) {
+      if (editTempFiles.length >= 10) {
+        toast('Maximum 10 files allowed', 'error');
         return;
       }
-
-      setStatus('productStatus', 'Saving product...', 'loading');
-      const endpoint = editingProductId ? `${API_URL}/products/${editingProductId}` : `${API_URL}/products`;
-      const method = editingProductId ? 'PUT' : 'POST';
-      const res = await fetch(endpoint, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        toast(data.error || 'Failed to save product', 'error');
-        return;
+      for (let file of files) {
+        if (editTempFiles.length >= 10) break;
+        if (file.size > 50 * 1024 * 1024) {
+          toast(`File ${file.name} exceeds 50MB`, 'error');
+          continue;
+        }
+        editTempFiles.push(file);
       }
-
-      setStatus('productStatus', 'Product saved', 'success');
-      toast('Product saved successfully!');
-      resetProductForm();
-      await loadProducts();
+      updateEditFilesList();
     }
 
-    async function deleteProduct(id) {
-      if (!confirm('Delete this product?')) return;
-      const res = await fetch(`${API_URL}/products/${id}`, { method: 'DELETE' });
-      if (!res.ok) {
-        toast('Failed to delete product', 'error');
-        return;
-      }
-      toast('Product deleted');
-      await loadProducts();
-    }
-
-    async function loadAnalytics() {
-      const res = await fetch(`${API_URL}/analytics`);
-      const analytics = await res.json();
-      const totalViews = analytics.reduce((sum, item) => sum + (item.views || 0), 0);
-      const totalPurchases = analytics.reduce((sum, item) => sum + (item.purchases || 0), 0);
-      const totalRevenue = analytics.reduce((sum, item) => sum + Number(item.revenue || 0), 0);
-      const uniqueVisitors = totalViews;
-
-      document.getElementById('aViews').textContent = totalViews;
-      document.getElementById('aPurchases').textContent = totalPurchases;
-      document.getElementById('aRevenue').textContent = `€${totalRevenue.toFixed(2)}`;
-      document.getElementById('aUnique').textContent = uniqueVisitors;
-
-      const list = document.getElementById('analyticsList');
-      if (!analytics.length) {
-        list.innerHTML = '<div class="row"><p>No analytics yet.</p></div>';
-        return;
-      }
-
-      list.innerHTML = analytics.map(item => `
-        <div class="row"><div><h3>${item.title}</h3><p>Views: ${item.views} · Purchases: ${item.purchases} · Revenue: €${Number(item.revenue).toFixed(2)}</p></div></div>
+    function updateEditFilesList() {
+      const list = document.getElementById('eFilesList');
+      list.innerHTML = editTempFiles.map((f, i) => `
+        <div class="file-item">
+          <span class="file-item-name">📁 ${f.name}</span>
+          <span class="file-item-size">${(f.size / 1024 / 1024).toFixed(2)}MB</span>
+          <button type="button" class="btn-remove-file" onclick="removeEditFile(${i})">Remove</button>
+        </div>
       `).join('');
+      document.getElementById('eFilesFileInput').value = '';
     }
 
+    function removeEditFile(idx) {
+      editTempFiles.splice(idx, 1);
+      updateEditFilesList();
+    }
+
+    async function updateProduct() {
+      const title = document.getElementById('ePTitle').value.trim();
+      const desc = document.getElementById('ePDescription').value.trim();
+      const price = parseFloat(document.getElementById('ePPrice').value);
+      const status = document.getElementById('ePStatus').value;
+      const outOfStock = document.getElementById('eShowOutOfStock').checked;
+      const copies = status === 'limited-copies' ? parseInt(document.getElementById('ePCopies').value) : null;
+
+      if (!title || !desc || Number.isNaN(price)) {
+        toast('Please fill in all required fields', 'error');
+        return;
+      }
+
+      const payload = { title, description: desc, price, status, outOfStock, inventoryCount: copies, currency: 'EUR' };
+      const formData = new FormData();
+      formData.append('data', JSON.stringify(payload));
+      editTempBanners.forEach((b, i) => formData.append(`banner_${i}`, b));
+      editTempFiles.forEach((f, i) => formData.append(`file_${i}`, f));
+
+      try {
+        const res = await fetch(`${API_URL}/products/${editingProductId}`, { method: 'PUT', body: formData });
+        const data = await res.json();
+
+        if (!res.ok) {
+          toast(data.error || 'Failed to update product', 'error');
+          return;
+        }
+
+        toast('Product updated!');
+        closeEditProductModal();
+        await loadProducts();
+      } catch (e) {
+        toast('Error: ' + e.message, 'error');
+      }
+    }
+
+    function confirmDeleteProduct() {
+      showConfirm('Delete Product', 'Are you sure? This cannot be undone.', async () => {
+        try {
+          const res = await fetch(`${API_URL}/products/${editingProductId}`, { method: 'DELETE' });
+          if (!res.ok) throw new Error('Failed to delete');
+          toast('Product deleted!');
+          closeEditProductModal();
+          await loadProducts();
+        } catch (e) {
+          toast('Error: ' + e.message, 'error');
+        }
+      });
+    }
+
+    // ===== ANALYTICS =====
+    async function loadAnalytics() {
+      try {
+        const res = await fetch(`${API_URL}/analytics`);
+        const analytics = await res.json();
+        const totalViews = analytics.reduce((sum, item) => sum + (item.views || 0), 0);
+        const totalPurchases = analytics.reduce((sum, item) => sum + (item.purchases || 0), 0);
+        const totalRevenue = analytics.reduce((sum, item) => sum + Number(item.revenue || 0), 0);
+
+        document.getElementById('aViews').textContent = totalViews;
+        document.getElementById('aPurchases').textContent = totalPurchases;
+        document.getElementById('aRevenue').textContent = `€${totalRevenue.toFixed(2)}`;
+        document.getElementById('aUnique').textContent = totalViews;
+
+        const list = document.getElementById('analyticsList');
+        if (!analytics.length) {
+          list.innerHTML = '<div class="row"><p>No analytics yet.</p></div>';
+          return;
+        }
+
+        list.innerHTML = analytics.map(item => `
+          <div class="row">
+            <div>
+              <h3>${item.title}</h3>
+              <p>Views: ${item.views} · Purchases: ${item.purchases} · Revenue: €${Number(item.revenue).toFixed(2)}</p>
+            </div>
+          </div>
+        `).join('');
+      } catch (e) {
+        document.getElementById('analyticsList').innerHTML = '<div class="row"><p>Unable to load analytics</p></div>';
+      }
+    }
+
+    // ===== CUSTOMERS =====
     async function loadCustomers() {
       const list = document.getElementById('customersList');
       try {
         const res = await fetch(`${API_URL}/customers`);
-        if (!res.ok) throw new Error('Failed to load customers');
+        if (!res.ok) throw new Error('Failed');
         customers = await res.json();
-      } catch (error) {
+      } catch {
         customers = [];
       }
 
@@ -449,38 +899,36 @@
         <div class="row" onclick="showCustomerDetails('${customer.email}')">
           <div>
             <h3>${customer.firstName || 'Unknown'}</h3>
-            <p>${customer.email} · Status: <span style="color:#9ef2c8">Success</span></p>
+            <p>${customer.email} · Success</p>
           </div>
           <div class="actions">
-            <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); showCustomerDetails('${customer.email}')">View</button>
+            <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation()">View</button>
           </div>
         </div>
       `).join('');
     }
 
     function showCustomerDetails(email) {
-      const customer = customers.find(item => item.email === email);
+      const customer = customers.find(c => c.email === email);
       if (!customer) return;
-
       const totalPrice = (customer.products || []).reduce((sum, item) => sum + Number(item.price || 0), 0);
-      document.getElementById('detailTitle').textContent = customer.firstName || 'Customer Details';
+      
+      document.getElementById('detailTitle').textContent = customer.firstName || 'Customer';
+      document.getElementById('detailActions').innerHTML = '';
       document.getElementById('detailBody').innerHTML = `
-        <div class="detail-item"><div class="detail-label">First Name</div><div class="detail-value">${customer.firstName || 'N/A'}</div></div>
-        <div class="detail-item"><div class="detail-label">Email</div><div class="detail-value">${customer.email || 'N/A'}</div></div>
-        <div class="detail-item"><div class="detail-label">Purchase Date</div><div class="detail-value">${customer.purchaseDate ? new Date(customer.purchaseDate).toLocaleString() : 'N/A'}</div></div>
-        <div class="detail-section">
-          <div class="detail-label">Products Purchased</div>
-          ${(customer.products || []).map(item => `
-            <div style="margin-top:8px;padding:8px;background:rgba(255,255,255,.03);border-radius:6px;border-left:2px solid #00b4ff">
-              <div style="font-size:.9rem;color:#fff;font-weight:500">${item.title || 'Unknown Product'}</div>
-              <div style="font-size:.85rem;color:#9ab9db;margin-top:4px">€${Number(item.price || 0).toFixed(2)}</div>
-            </div>
-          `).join('')}
-        </div>
-        <div class="detail-item" style="margin-top:16px;padding-top:16px;border-top:1px solid rgba(255,255,255,.1)">
-          <div class="detail-label">Total Price</div>
-          <div class="detail-value" style="font-size:1.2rem;color:#9ef2c8">€${totalPrice.toFixed(2)}</div>
-        </div>
+        <div class="form-group" style="margin-bottom:12px"><strong style="color:#fff">First Name:</strong> ${customer.firstName || 'N/A'}</div>
+        <div class="form-group" style="margin-bottom:12px"><strong style="color:#fff">Email:</strong> ${customer.email || 'N/A'}</div>
+        <div class="form-group" style="margin-bottom:12px"><strong style="color:#fff">Purchase Date:</strong> ${customer.purchaseDate ? new Date(customer.purchaseDate).toLocaleString() : 'N/A'}</div>
+        <hr style="border-top:1px solid rgba(255,255,255,.1);margin:12px 0">
+        <div style="margin-bottom:12px"><strong style="color:#fff">Products Purchased:</strong></div>
+        ${(customer.products || []).map(item => `
+          <div style="margin-bottom:8px;padding:8px;background:rgba(0,180,255,.08);border-radius:6px;border-left:3px solid #00b4ff">
+            <div style="color:#fff">${item.title || 'Unknown'}</div>
+            <div style="font-size:.85rem;color:#9ab9db">€${Number(item.price || 0).toFixed(2)}</div>
+          </div>
+        `).join('')}
+        <hr style="border-top:1px solid rgba(255,255,255,.1);margin:12px 0">
+        <div><strong style="color:#9ef2c8;font-size:1.1rem">Total: €${totalPrice.toFixed(2)}</strong></div>
       `;
       document.getElementById('detailModal').classList.add('open');
     }
@@ -489,7 +937,23 @@
       document.getElementById('detailModal').classList.remove('open');
     }
 
-    function loadBlogs() {
+    // ===== BLOGS =====
+    function openAddBlogModal() {
+      editingBlogId = null;
+      document.getElementById('blogModalTitle').textContent = 'Add Blog Post';
+      document.getElementById('bTitle').value = '';
+      document.getElementById('bCategory').value = '';
+      document.getElementById('bContent').value = '';
+      document.getElementById('blogDeleteBtn').style.display = 'none';
+      document.getElementById('blogModal').classList.add('open');
+    }
+
+    function closeBlogModal() {
+      document.getElementById('blogModal').classList.remove('open');
+      editingBlogId = null;
+    }
+
+    async function loadBlogs() {
       try {
         blogs = JSON.parse(localStorage.getItem(BLOGS_STORAGE_KEY) || '[]');
       } catch {
@@ -504,54 +968,89 @@
 
       list.innerHTML = blogs.map(blog => `
         <div class="row">
-          <div><h3>${blog.title}</h3><p>${blog.category || 'General'} · ${blog.date || ''}</p></div>
-          <div class="actions"><button class="btn btn-danger btn-sm" onclick="deleteBlog('${blog.id}')">Delete</button></div>
+          <div>
+            <h3>${blog.title}</h3>
+            <p>${blog.category || 'General'} · ${new Date(blog.date).toLocaleDateString()}</p>
+          </div>
+          <div class="actions">
+            <button class="btn btn-secondary btn-sm" onclick="editBlog('${blog.id}')">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="confirmDeleteBlog('${blog.id}')">Delete</button>
+          </div>
         </div>
       `).join('');
     }
 
-    function saveBlog() {
-      const blog = {
-        id: `blog_${Date.now()}`,
-        title: document.getElementById('bTitle').value.trim(),
-        category: document.getElementById('bCategory').value.trim(),
-        content: document.getElementById('bContent').value.trim(),
-        date: new Date().toISOString().split('T')[0],
-        createdAt: new Date().toISOString()
-      };
+    function editBlog(id) {
+      const blog = blogs.find(b => b.id === id);
+      if (!blog) return;
+      editingBlogId = id;
+      document.getElementById('blogModalTitle').textContent = 'Edit Blog Post';
+      document.getElementById('bTitle').value = blog.title || '';
+      document.getElementById('bCategory').value = blog.category || '';
+      document.getElementById('bContent').value = blog.content || '';
+      document.getElementById('blogDeleteBtn').style.display = 'block';
+      document.getElementById('blogModal').classList.add('open');
+    }
 
-      if (!blog.title || !blog.content) {
-        toast('Title and content are required', 'error');
+    function saveBlog() {
+      const title = document.getElementById('bTitle').value.trim();
+      const category = document.getElementById('bCategory').value.trim();
+      const content = document.getElementById('bContent').value.trim();
+
+      if (!title || !content) {
+        toast('Title and content required', 'error');
         return;
       }
 
-      blogs.unshift(blog);
+      if (editingBlogId) {
+        blogs = blogs.map(b => b.id === editingBlogId ? { ...b, title, category, content } : b);
+      } else {
+        blogs.unshift({ id: `blog_${Date.now()}`, title, category, content, date: new Date().toISOString() });
+      }
+
       localStorage.setItem(BLOGS_STORAGE_KEY, JSON.stringify(blogs));
-      toast('Blog published successfully!');
-      resetBlogForm();
+      toast(editingBlogId ? 'Blog updated!' : 'Blog published!');
+      closeBlogModal();
       loadBlogs();
     }
 
-    function resetBlogForm() {
-      ['bTitle', 'bCategory', 'bContent'].forEach(id => {
-        document.getElementById(id).value = '';
+    function confirmDeleteBlog(id) {
+      showConfirm('Delete Blog', 'Are you sure?', () => {
+        blogs = blogs.filter(b => b.id !== id);
+        localStorage.setItem(BLOGS_STORAGE_KEY, JSON.stringify(blogs));
+        toast('Blog deleted');
+        closeBlogModal();
+        loadBlogs();
       });
     }
 
-    function deleteBlog(id) {
-      blogs = blogs.filter(blog => blog.id !== id);
-      localStorage.setItem(BLOGS_STORAGE_KEY, JSON.stringify(blogs));
-      toast('Blog deleted');
-      loadBlogs();
+    // ===== MARKETING =====
+    function openAddMarketingModal() {
+      document.getElementById('mBusinessName').value = '';
+      document.getElementById('mBusinessEmail').value = '';
+      document.getElementById('mDiscordServer').value = '';
+      document.getElementById('mRobloxCommunity').value = '';
+      document.getElementById('mRepName').value = '';
+      document.getElementById('mDiscordUser').value = '';
+      document.getElementById('mPricing').value = 'Starter';
+      document.getElementById('marketingModal').classList.add('open');
+    }
+
+    function closeMarketingModal() {
+      document.getElementById('marketingModal').classList.remove('open');
     }
 
     async function loadMarketingClients() {
-      const res = await fetch(`${API_URL}/marketing/clients`);
-      const data = await res.json();
-      marketingClients = data.clients || [];
+      try {
+        const res = await fetch(`${API_URL}/marketing/clients`);
+        const data = await res.json();
+        marketingClients = data.clients || [];
+      } catch {
+        marketingClients = [];
+      }
 
       document.getElementById('mTotal').textContent = marketingClients.length;
-      document.getElementById('mActive').textContent = marketingClients.filter(client => client.subscriptionStatus === 'Active').length;
+      document.getElementById('mActive').textContent = marketingClients.filter(c => c.subscriptionStatus === 'Active').length;
 
       const list = document.getElementById('marketingClientsList');
       if (!marketingClients.length) {
@@ -561,8 +1060,14 @@
 
       list.innerHTML = marketingClients.map(client => `
         <div class="row">
-          <div><h3>${client.businessName}</h3><p>${client.businessEmail} · ${client.pricing}</p></div>
-          <div class="actions"><button class="btn btn-secondary btn-sm" onclick="openClient('${client.id}')">Details</button></div>
+          <div>
+            <h3>${client.businessName}</h3>
+            <p>${client.businessEmail} · ${client.pricing}</p>
+          </div>
+          <div class="actions">
+            <button class="btn btn-secondary btn-sm" onclick="showMarketingDetails('${client.id}')">Details</button>
+            <button class="btn btn-danger btn-sm" onclick="confirmDeleteClient('${client.id}')">Delete</button>
+          </div>
         </div>
       `).join('');
     }
@@ -578,73 +1083,84 @@
         pricing: document.getElementById('mPricing').value
       };
 
-      const missing = Object.entries(payload).filter(([, value]) => !value).map(([key]) => key);
-      if (missing.length) {
-        toast(`Missing fields: ${missing.join(', ')}`, 'error');
+      const missing = Object.values(payload).some(v => !v);
+      if (missing) {
+        toast('All fields required', 'error');
         return;
       }
 
-      setStatus('marketingStatus', 'Creating client...', 'loading');
-      const res = await fetch(`${API_URL}/marketing/clients`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
+      try {
+        const res = await fetch(`${API_URL}/marketing/clients`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
 
-      if (!res.ok) {
-        toast(data.error || 'Failed to create client', 'error');
-        return;
+        if (!res.ok) throw new Error(data.error);
+        toast('Client created!');
+        closeMarketingModal();
+        await loadMarketingClients();
+      } catch (e) {
+        toast('Error: ' + e.message, 'error');
       }
-
-      toast('Client created successfully!');
-      ['mBusinessName','mDiscordServer','mRobloxCommunity','mBusinessEmail','mRepName','mDiscordUser'].forEach(id => {
-        document.getElementById(id).value = '';
-      });
-      await loadMarketingClients();
     }
 
-    function openClient(id) {
-      const client = marketingClients.find(item => item.id === id);
+    function showMarketingDetails(id) {
+      const client = marketingClients.find(c => c.id === id);
       if (!client) return;
 
       document.getElementById('detailTitle').textContent = client.businessName;
+      document.getElementById('detailActions').innerHTML = '';
       document.getElementById('detailBody').innerHTML = `
-        <div class="detail-item"><div class="detail-label">Business Name</div><div class="detail-value">${client.businessName}</div></div>
-        <div class="detail-item"><div class="detail-label">Business Email</div><div class="detail-value">${client.businessEmail}</div></div>
-        <div class="detail-item"><div class="detail-label">Representative Name</div><div class="detail-value">${client.representativeName}</div></div>
-        <div class="detail-item"><div class="detail-label">Discord Username</div><div class="detail-value">${client.discordUsername}</div></div>
-        <div class="detail-item"><div class="detail-label">Discord Server</div><div class="detail-value">${client.discordServer}</div></div>
-        <div class="detail-item"><div class="detail-label">Roblox Community</div><div class="detail-value">${client.robloxCommunityLink}</div></div>
-        <div class="detail-item"><div class="detail-label">Pricing</div><div class="detail-value">${client.pricing}</div></div>
-        <div class="detail-item"><div class="detail-label">Subscription Status</div><div class="detail-value">${client.subscriptionStatus}</div></div>
-        <div class="detail-item"><div class="detail-label">License Key</div><div class="detail-value" style="font-family:monospace;font-size:.85rem">${client.key}</div></div>
-        <div class="detail-item"><div class="detail-label">Created</div><div class="detail-value">${new Date(client.createdAt).toLocaleString()}</div></div>
+        <div class="form-group" style="margin-bottom:8px"><strong>Business Name:</strong> ${client.businessName}</div>
+        <div class="form-group" style="margin-bottom:8px"><strong>Email:</strong> ${client.businessEmail}</div>
+        <div class="form-group" style="margin-bottom:8px"><strong>Rep Name:</strong> ${client.representativeName}</div>
+        <div class="form-group" style="margin-bottom:8px"><strong>Discord:</strong> ${client.discordUsername}</div>
+        <div class="form-group" style="margin-bottom:8px"><strong>Server:</strong> ${client.discordServer}</div>
+        <div class="form-group" style="margin-bottom:8px"><strong>Roblox:</strong> ${client.robloxCommunityLink}</div>
+        <div class="form-group" style="margin-bottom:8px"><strong>Plan:</strong> ${client.pricing}</div>
+        <div class="form-group" style="margin-bottom:8px"><strong>Status:</strong> ${client.subscriptionStatus}</div>
+        <div class="form-group" style="margin-bottom:8px"><strong>Key:</strong> <code style="font-size:.8rem">${client.key}</code></div>
+        <div class="form-group"><strong>Created:</strong> ${new Date(client.createdAt).toLocaleString()}</div>
       `;
       document.getElementById('detailModal').classList.add('open');
     }
 
-    async function seedTestProduct() {
-      setStatus('productStatus', 'Seeding test product...', 'loading');
-      const res = await fetch(`${API_URL}/admin/seed-test-product`, { method: 'POST' });
-      const data = await res.json();
-      if (!res.ok) {
-        toast(data.error || 'Failed to seed test product', 'error');
-        return;
-      }
-      setStatus('productStatus', 'Stripe test product ready', 'success');
-      toast('Stripe test product ready!');
-      await loadProducts();
+    function confirmDeleteClient(id) {
+      showConfirm('Delete Client', 'Are you sure?', async () => {
+        try {
+          const res = await fetch(`${API_URL}/marketing/clients/${id}`, { method: 'DELETE' });
+          if (!res.ok) throw new Error('Failed');
+          toast('Client deleted!');
+          await loadMarketingClients();
+        } catch (e) {
+          toast('Error: ' + e.message, 'error');
+        }
+      });
     }
 
-    async function resetAnalytics() {
-      if (!confirm('Clear all analytics data? This cannot be undone.')) return;
-      toast('Analytics clear endpoint is not wired yet', 'info');
+    // ===== CONFIRMATION =====
+    function showConfirm(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      document.getElementById('confirmBtn').onclick = () => {
+        onConfirm();
+        closeConfirm();
+      };
+      document.getElementById('confirmModal').classList.add('open');
     }
 
-    document.addEventListener('click', function (event) {
-      const modal = document.getElementById('detailModal');
-      if (event.target === modal) closeDetailModal();
+    function closeConfirm() {
+      document.getElementById('confirmModal').classList.remove('open');
+    }
+
+    document.addEventListener('click', (e) => {
+      const modals = ['detailModal', 'productModal', 'editProductModal', 'blogModal', 'marketingModal', 'confirmModal'];
+      modals.forEach(id => {
+        const modal = document.getElementById(id);
+        if (e.target === modal) modal.classList.remove('open');
+      });
     });
   </script>
 </body>
