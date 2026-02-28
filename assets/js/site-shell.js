@@ -86,7 +86,8 @@
           <div class="footer-col">\
             <h4>MyCirkle</h4>\
             <a href="' + r("marketing-clients") + '">Marketing Clients</a>\
-            <a href="' + r("legal/privacy-policy") + '?scope=mycirkle">MyCirkle Privacy Policy</a>\
+            <a href="' + r("legal/mycirkle-privacy") + '">Privacy Policy</a>\
+            <a href="' + r("legal/mycirkle-terms") + '">Terms of Service</a>\
           </div>\
           <div class="footer-col">\
             <h4>Company</h4>\

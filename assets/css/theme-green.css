@@ -19,6 +19,9 @@
   --orb-2: #10b981;
   --orb-3: #6366f1;
   --muted: #6b8f82;
+  --logo-watermark-opacity: 0.28;
+  --logo-watermark-outline: rgba(16, 185, 129, 0.42);
+  --logo-watermark-glow: rgba(16, 185, 129, 0.16);
 }
 
 body.light-mode {
@@ -37,6 +40,9 @@ body.light-mode {
   --orb-2: #6ee7b7;
   --orb-3: #a5b4fc;
   --muted: #10b981;
+  --logo-watermark-opacity: 0.24;
+  --logo-watermark-outline: rgba(5, 150, 105, 0.34);
+  --logo-watermark-glow: rgba(5, 150, 105, 0.12);
 }
 
 /* Override base styles with theme variables */
@@ -44,6 +50,31 @@ body {
   background: var(--bg-primary) !important;
   color: var(--text-primary) !important;
   transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-color: rgba(16, 185, 129, 0.01);
+  -webkit-mask-image: url('../images/tlogo.png');
+  mask-image: url('../images/tlogo.png');
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: clamp(260px, 38vw, 560px);
+  mask-size: clamp(260px, 38vw, 560px);
+  opacity: var(--logo-watermark-opacity);
+  filter:
+    drop-shadow(0 0 0 var(--logo-watermark-outline))
+    drop-shadow(1px 0 0 var(--logo-watermark-outline))
+    drop-shadow(-1px 0 0 var(--logo-watermark-outline))
+    drop-shadow(0 1px 0 var(--logo-watermark-outline))
+    drop-shadow(0 -1px 0 var(--logo-watermark-outline))
+    drop-shadow(0 0 14px var(--logo-watermark-glow));
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -279,10 +310,20 @@ body.light-mode .bg-glow .orb {
   opacity: 0.2;
 }
 
-body.light-mode body::before {
+body.light-mode::before {
   background-image: 
     linear-gradient(rgba(16, 185, 129, 0.03) 1px, transparent 1px),
     linear-gradient(90deg, rgba(16, 185, 129, 0.03) 1px, transparent 1px);
+}
+
+body.light-mode::after {
+  filter:
+    drop-shadow(0 0 0 var(--logo-watermark-outline))
+    drop-shadow(1px 0 0 var(--logo-watermark-outline))
+    drop-shadow(-1px 0 0 var(--logo-watermark-outline))
+    drop-shadow(0 1px 0 var(--logo-watermark-outline))
+    drop-shadow(0 -1px 0 var(--logo-watermark-outline))
+    drop-shadow(0 0 12px var(--logo-watermark-glow));
 }
 
 body.light-mode .site-header.scrolled {
