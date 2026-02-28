@@ -21,10 +21,10 @@
       <div class="container">\
         <nav class="nav-inner">\
           <a class="nav-brand" href="' + r("") + '">\
-            <span class="logo-icon"><img src="' + logoUrl + '" alt="Cirkle logo" loading="eager" decoding="async" /></span> Cirkle Development\
+            <span class="logo-icon"><img src="' + logoUrl + '" alt="Cirkle Development" loading="eager" decoding="async" /></span> Cirkle Development\
           </a>\
           <div class="nav-links" id="navLinks">\
-            <a href="' + r("") + '">Home</a>\
+            <a href="/">Home</a>\
             <div class="nav-dropdown">\
               <button>Resources ' + chevron + '</button>\
               <div class="dropdown-panel">\
@@ -77,7 +77,7 @@
       <div class="container">\
         <div class="footer-grid">\
           <div>\
-            <div class="footer-brand"><span class="logo-icon"><img src="' + logoUrl + '" alt="Cirkle logo" loading="lazy" decoding="async" /></span> Cirkle Development</div>\
+            <div class="footer-brand"><span class="logo-icon"><img src="' + logoUrl + '" alt="Cirkle Development" loading="lazy" decoding="async" /></span> Cirkle Development</div>\
             <p class="footer-about">Building immersive Roblox experiences, game systems, and developer tools for creators worldwide.</p>\
           </div>\
           <div class="footer-col">\
