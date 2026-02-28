@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Products — Cirkle Development</title>
+  <title>Products - Cirkle Development</title>
   <link rel="shortcut icon" href="assets/images/tlogo.png" type="image/png"/>
   <meta property="og:title" content="Products — Cirkle Development"/>
   <meta property="og:image" content="https://cirklewebsite.vercel.app/assets/images/Cirkle_Turns_-_1.webp"/>
   <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/css/style.css" />
+  <link rel="stylesheet" href="assets/css/theme-green.css" />
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"><div class="orb"></div><div class="orb"></div><div class="orb"></div></div>
@@ -20,7 +21,7 @@
       <div class="container">
         <div class="section-label reveal">Shop</div>
         <h1 class="reveal delay-1">Our <span class="text-gradient">Products</span></h1>
-        <p class="page-desc reveal delay-2">Roblox scripts, game systems, UI kits, and more — managed in our internal catalog and available for secure checkout.</p>
+        <p class="page-desc reveal delay-2">Browse a list of our extensive product range available for secure checkout with Stripe.</p>
       </div>
     </section>
 
@@ -43,6 +44,40 @@
       </div>
     </section>
 
+    <section class="content-section" style="margin-top:2rem">
+      <div class="container">
+        <h2 style="margin-bottom:1.5rem">General Information</h2>
+        
+        <div class="faq-item">
+          <button class="faq-toggle" onclick="toggleFaq(this)">
+            <span class="faq-title">📋 Product Terms of Service</span>
+            <svg class="faq-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div class="faq-content">
+            <p style="margin-bottom:1rem">When purchasing a Cirkle product, you agree to the TOS listed below:</p>
+            <ul style="list-style:disc;padding-left:1.5rem;line-height:1.9;color:#8fa8c4">
+              <li><strong style="color:#fff">No Refunds</strong> - Refunds on purchased products are not permitted at Cirkle.</li>
+              <li><strong style="color:#fff">Do not leak</strong> - We prohibit the use of our products without a license. All of our products are installed with a security system to ensure users have a license to use. If found without one, you will receive a blacklist from Cirkle.</li>
+              <li><strong style="color:#fff">Authorized Use Only</strong> - These products can only be used on games or groups YOU OWN.</li>
+              <li><strong style="color:#fff">Keep Cirkle Branding</strong> - Any attempts to change or remove Cirkle Branding without permission from a higher rank (Assistant Director+) will result in consequences.</li>
+              <li><strong style="color:#fff">Reselling is prohibited</strong> - Cirkle prohibits the act to resell our products. If found reselling without permission from a higher rank, you will receive consequences.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-toggle" onclick="toggleFaq(this)">
+            <span class="faq-title">🛠️ How do I receive Product Support?</span>
+            <svg class="faq-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div class="faq-content">
+            <p>To contact the development department regarding a question or a faulty product, please join our <a href="https://discord.gg/2452XzVPZd" target="_blank" rel="noopener" style="color:var(--primary);text-decoration:underline">Discord server</a> and open a <strong>"Product Support"</strong> ticket.</p>
+            <p style="margin-top:1rem">You will be speaking with our AI Customer Support Agent, <strong>Szimon</strong>. We encourage use of this service. However, if Szimon fails with your enquiry, ask for a representative.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="cta-banner reveal" style="margin-top:3rem">
       <div class="container" style="text-align:center">
         <h2>Need something custom?</h2>
@@ -56,5 +91,13 @@
   <script src="assets/js/config-store.js"></script>
   <script src="assets/js/site-shell.js"></script>
   <script src="assets/js/product-sync.js"></script>
+  <script>
+    function toggleFaq(btn) {
+      const item = btn.closest('.faq-item');
+      const wasOpen = item.classList.contains('open');
+      document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+      if (!wasOpen) item.classList.add('open');
+    }
+  </script>
 </body>
 </html>

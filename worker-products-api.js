@@ -95,12 +95,31 @@ export default {
           return json({ error: 'Missing productId or event' }, corsHeaders, 400);
         }
 
+        // Extract country from Cloudflare headers
+        const country = request.headers.get('cf-ipcountry') || 'Unknown';
+        const timestamp = new Date().toISOString();
+
         const products = await getProducts(env);
         const product = products.find(p => p.id === productId);
         if (product) {
-          if (event === 'view') product.views = (product.views || 0) + 1;
-          if (event === 'click') product.clicks = (product.clicks || 0) + 1;
-          if (event === 'download') product.downloads = (product.downloads || 0) + 1;
+          if (event === 'view') {
+            product.views = (product.views || 0) + 1;
+            // Track detailed view analytics
+            if (!product.viewHistory) product.viewHistory = [];
+            product.viewHistory.push({ timestamp, country });
+            if (!product.countryViews) product.countryViews = {};
+            product.countryViews[country] = (product.countryViews[country] || 0) + 1;
+          }
+          if (event === 'click') {
+            product.clicks = (product.clicks || 0) + 1;
+            if (!product.clickHistory) product.clickHistory = [];
+            product.clickHistory.push({ timestamp, country });
+          }
+          if (event === 'download') {
+            product.downloads = (product.downloads || 0) + 1;
+            if (!product.downloadHistory) product.downloadHistory = [];
+            product.downloadHistory.push({ timestamp, country });
+          }
           await putProducts(env, products);
         }
 
@@ -134,18 +153,123 @@ export default {
         }, corsHeaders);
       }
 
-      if (method === 'GET' && path === '/analytics') {
+      if (method === 'GET' && path === '/analytics/enhanced') {
+        const url = new URL(request.url);
+        const filter = url.searchParams.get('filter') || 'lifetime'; // lifetime, today, week, month, lastMonth, sixMonths, year
+        const productId = url.searchParams.get('productId');
+        
         const products = await getProducts(env);
-        const analytics = products.map(product => ({
-          id: product.id,
-          title: product.title,
-          views: product.views || 0,
-          clicks: product.clicks || 0,
-          purchases: product.purchases || 0,
-          revenue: Number(product.revenue || 0).toFixed(2),
-          downloads: product.downloads || 0,
-          conversionRate: ((product.purchases || 0) / (product.views || 1) * 100).toFixed(2) + '%'
-        }));
+        const now = new Date();
+        
+        function filterByDate(history, filter) {
+          if (!Array.isArray(history)) return [];
+          if (filter === 'lifetime') return history;
+          
+          const dates = {
+            today: new Date(now.getFullYear(), now.getMonth(), now.getDate()),
+            week: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000),
+            month: new Date(now.getFullYear(), now.getMonth(), 1),
+            lastMonth: new Date(now.getFullYear(), now.getMonth() - 1, 1),
+            sixMonths: new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000),
+            year: new Date(now.getFullYear(), 0, 1)
+          };
+          
+          const cutoff = dates[filter] || new Date(0);
+          return history.filter(h => new Date(h.timestamp) >= cutoff);
+        }
+        
+        if (productId) {
+          const product = products.find(p => p.id === productId);
+          if (!product) {
+            return json({ error: 'Product not found' }, corsHeaders, 404);
+          }
+          
+          const filteredViews = filterByDate(product.viewHistory || [], filter);
+          const countryViews = {};
+          filteredViews.forEach(v => {
+            countryViews[v.country] = (countryViews[v.country] || 0) + 1;
+          });
+          
+          return json({
+            id: product.id,
+            title: product.title,
+            views: filteredViews.length,
+            countryViews,
+            purchases: product.purchases || 0,
+            revenue: Number(product.revenue || 0).toFixed(2)
+          }, corsHeaders);
+        }
+        
+        // Global analytics across all products
+        let totalViews = 0;
+        let globalCountryViews = {};
+        let totalRevenue = 0;
+        let totalPurchases = 0;
+        
+        products.forEach(product => {
+          const filteredViews = filterByDate(product.viewHistory || [], filter);
+          totalViews += filteredViews.length;
+          filteredViews.forEach(v => {
+            globalCountryViews[v.country] = (globalCountryViews[v.country] || 0) + 1;
+          });
+          totalRevenue += Number(product.revenue || 0);
+          totalPurchases += (product.purchases || 0);
+        });
+        
+        return json({
+          filter,
+          totalViews,
+          totalPurchases,
+          totalRevenue: totalRevenue.toFixed(2),
+          countryViews: globalCountryViews,
+          byProduct: products.map(product => ({
+            id: product.id,
+            title: product.title,
+            views: filterByDate(product.viewHistory || [], filter).length,
+            clicks: product.clicks || 0,
+            purchases: product.purchases || 0,
+            revenue: Number(product.revenue || 0).toFixed(2)
+          }))
+        }, corsHeaders);
+      }
+
+      if (method === 'GET' && path === '/analytics') {
+        const url = new URL(request.url);
+        const filter = url.searchParams.get('filter') || 'lifetime';
+        
+        const products = await getProducts(env);
+        const now = new Date();
+        
+        function filterByDate(history, filter) {
+          if (!Array.isArray(history)) return [];
+          if (filter === 'lifetime') return history;
+          
+          const dates = {
+            today: new Date(now.getFullYear(), now.getMonth(), now.getDate()),
+            week: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000),
+            month: new Date(now.getFullYear(), now.getMonth(), 1),
+            lastMonth: new Date(now.getFullYear(), now.getMonth() - 1, 1),
+            sixMonths: new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000),
+            year: new Date(now.getFullYear(), 0, 1)
+          };
+          
+          const cutoff = dates[filter] || new Date(0);
+          return history.filter(h => new Date(h.timestamp) >= cutoff);
+        }
+        
+        const analytics = products.map(product => {
+          const filteredViews = filterByDate(product.viewHistory || [], filter);
+          return {
+            id: product.id,
+            title: product.title,
+            views: filteredViews.length,
+            clicks: product.clicks || 0,
+            purchases: product.purchases || 0,
+            revenue: Number(product.revenue || 0).toFixed(2),
+            downloads: product.downloads || 0,
+            conversionRate: filteredViews.length > 0 ? ((product.purchases || 0) / filteredViews.length * 100).toFixed(2) + '%' : '0%'
+          };
+        });
         return json(analytics, corsHeaders);
       }
 

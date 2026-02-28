@@ -22,7 +22,10 @@
     syncIntervalMinutes: 15,
 
     /* External links */
-    backupAdminUrl: "https://portal.cirkledevelopment.co.uk/admin/backup.html"
+    backupAdminUrl: "https://portal.cirkledevelopment.co.uk/admin/backup.html",
+
+    /* Analytics */
+    gaMeasurementId: "G-H0J53NYPDS"
   };
 
   function load() {

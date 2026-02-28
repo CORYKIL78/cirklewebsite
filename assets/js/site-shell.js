@@ -48,6 +48,9 @@
           </div>\
           <a class="btn btn-primary btn-sm nav-cta" href="https://my.cirkledevelopment.co.uk" target="_blank" rel="noopener">MyCirkle Login</a>\
           <div class="nav-actions">\
+                        <button class="theme-toggle" id="themeToggle" title="Toggle theme" aria-label="Toggle theme" type="button">\
+                          <svg class="theme-toggle-icon" id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>\
+                        </button>\
             <a class="nav-icon-btn" href="' + r("account") + '" title="Account" aria-label="Account">\
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>\
             </a>\
@@ -83,13 +86,13 @@
           <div class="footer-col">\
             <h4>MyCirkle</h4>\
             <a href="' + r("marketing-clients") + '">Marketing Clients</a>\
-            <a href="' + r("legal/privacy-policy") + '">Privacy Policy</a>\
-            <a href="' + r("legal/terms-of-service") + '">Terms of Service</a>\
+            <a href="' + r("legal/privacy-policy") + '?scope=mycirkle">MyCirkle Privacy Policy</a>\
           </div>\
           <div class="footer-col">\
             <h4>Company</h4>\
             <a href="https://allcareers.cirkledevelopment.co.uk/#company/Cirkle%20Development" target="_blank" rel="noopener">Careers</a>\
             <a href="' + r("contact") + '">Contact</a>\
+            <a href="' + r("legal/privacy-policy") + '?scope=account">Online Account Privacy Policy</a>\
           </div>\
           <div class="footer-col">\
             <h4>Products</h4>\
@@ -106,6 +109,7 @@
           <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">\
             <span>&copy; ' + new Date().getFullYear() + ' Cirkle Development. All rights reserved.</span>\
             <a href="https://sentinel.cirkledevelopment.co.uk" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: linear-gradient(135deg, #6d28d9, #a855f7); border-radius: 20px; color: white; text-decoration: none; font-size: 0.85em; font-weight: 600;" title="Protected by Sentinel Security">🛡️ Sentinel Security</a>\
+            <a href="#" id="cookieSettingsLink" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;border:1px solid rgba(255,255,255,.2);color:#cfe2f8;text-decoration:none;font-size:.85em" title="Manage cookie preferences">🍪 Cookie Settings</a>\
           </div>\
           <a href="' + r("admin") + '" class="admin-link" title="Admin Portal">⚙️ Admin</a>\
         </div>\
@@ -264,9 +268,116 @@
   }
 
   /* ========================================
-     ANALYTICS TRACKER — page views, country
+     COOKIE CONSENT + ANALYTICS TRACKER
      ======================================== */
-  (function trackView() {
+  function hasAnalyticsConsent() {
+    return localStorage.getItem("cirkle_cookie_consent_v1") === "accepted";
+  }
+
+  function getGaMeasurementId() {
+    try {
+      if (window.CirkleConfig && typeof window.CirkleConfig.load === "function") {
+        var cfg = window.CirkleConfig.load() || {};
+        if (cfg.gaMeasurementId) return String(cfg.gaMeasurementId).trim();
+      }
+    } catch (e) {}
+    if (window.CIRKLE_GA_MEASUREMENT_ID) return String(window.CIRKLE_GA_MEASUREMENT_ID).trim();
+    return "";
+  }
+
+  function loadGoogleAnalytics() {
+    var measurementId = getGaMeasurementId();
+    if (!measurementId || !/^G-[A-Z0-9]+$/i.test(measurementId)) return;
+    if (window.__cirkleGaLoaded) return;
+    window.__cirkleGaLoaded = true;
+
+    var script = document.createElement("script");
+    script.async = true;
+    script.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(measurementId);
+    document.head.appendChild(script);
+
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){ window.dataLayer.push(arguments); }
+    window.gtag = window.gtag || gtag;
+    window.gtag("js", new Date());
+    window.gtag("config", measurementId, {
+      anonymize_ip: true,
+      page_path: location.pathname
+    });
+  }
+
+  function setCookieConsent(value) {
+    localStorage.setItem("cirkle_cookie_consent_v1", value);
+    document.cookie = "cirkle_cookie_consent=" + value + "; Max-Age=" + (60 * 60 * 24 * 365) + "; Path=/; SameSite=Lax";
+  }
+
+  function showCookieBanner(forceOpen) {
+    if (!forceOpen && localStorage.getItem("cirkle_cookie_consent_v1")) return;
+    var existing = document.getElementById("cookieConsentBanner");
+    if (existing) return;
+
+    var banner = document.createElement("div");
+    banner.id = "cookieConsentBanner";
+    banner.setAttribute("role", "dialog");
+    banner.setAttribute("aria-live", "polite");
+    banner.style.cssText = "position:fixed;left:16px;right:16px;bottom:16px;z-index:2000;max-width:760px;margin:0 auto;background:linear-gradient(180deg,rgba(8,20,40,.97),rgba(5,13,26,.98));border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px;box-shadow:0 18px 36px rgba(0,0,0,.4);";
+    banner.innerHTML = '' +
+      '<div style="display:flex;flex-direction:column;gap:10px">' +
+      '<div style="color:#d6e7f7;font-weight:700">🍪 Cookie Notice</div>' +
+      '<p style="margin:0;color:#9eb8d3;line-height:1.5">We use cookies/local storage to track website views and country-level analytics to improve our services. You can accept or decline analytics cookies.</p>' +
+      '<button id="cookieExpandBtn" style="align-self:flex-start;padding:7px 12px;border:1px solid rgba(255,255,255,.2);border-radius:10px;background:rgba(255,255,255,.06);color:#d6e7f7;font-weight:700;cursor:pointer">Show what we collect</button>' +
+      '<div id="cookieDetails" style="display:none;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px;background:rgba(255,255,255,.03)">' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
+          '<div style="border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px;background:rgba(16,185,129,.06)">' +
+            '<img src="' + r("assets/images/cookie1.jpg") + '" alt="Cookie 1 data" style="width:100%;height:auto;border-radius:8px;margin-bottom:8px" />' +
+            '<div style="color:#d1fae5;font-weight:700;font-size:.9rem">Cookie 1: Website Analytics</div>' +
+            '<p style="margin:4px 0 0;color:#9eb8d3;font-size:.85rem;line-height:1.4">We collect page views, page path, page title, and visit time.</p>' +
+          '</div>' +
+          '<div style="border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px;background:rgba(59,130,246,.08)">' +
+            '<img src="' + r("assets/images/cookie2.jpg") + '" alt="Cookie 2 country data" style="width:100%;height:auto;border-radius:8px;margin-bottom:8px" />' +
+            '<div style="color:#dbeafe;font-weight:700;font-size:.9rem">Cookie 2: Country Insights</div>' +
+            '<p style="margin:4px 0 0;color:#9eb8d3;font-size:.85rem;line-height:1.4">We collect country-level visit counts (no precise address storage).</p>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+      '<button id="cookieAcceptBtn" style="padding:9px 14px;border:none;border-radius:10px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:700;cursor:pointer">Accept Cookies</button>' +
+      '<button id="cookieDeclineBtn" style="padding:9px 14px;border:1px solid rgba(255,255,255,.2);border-radius:10px;background:rgba(255,255,255,.06);color:#d6e7f7;font-weight:700;cursor:pointer">Decline</button>' +
+      '<a href="' + r("legal/privacy-policy") + '" style="padding:9px 14px;border:1px solid rgba(255,255,255,.2);border-radius:10px;color:#bfe2ff;text-decoration:none">Read Privacy Policy</a>' +
+      '</div>' +
+      '</div>';
+
+    document.body.appendChild(banner);
+
+    var acceptBtn = document.getElementById("cookieAcceptBtn");
+    var declineBtn = document.getElementById("cookieDeclineBtn");
+    var expandBtn = document.getElementById("cookieExpandBtn");
+    var details = document.getElementById("cookieDetails");
+    if (expandBtn && details) {
+      expandBtn.addEventListener("click", function () {
+        var open = details.style.display === "block";
+        details.style.display = open ? "none" : "block";
+        expandBtn.textContent = open ? "Show what we collect" : "Hide details";
+      });
+    }
+    if (acceptBtn) {
+      acceptBtn.addEventListener("click", function () {
+        setCookieConsent("accepted");
+        banner.remove();
+        loadGoogleAnalytics();
+        trackView();
+      });
+    }
+    if (declineBtn) {
+      declineBtn.addEventListener("click", function () {
+        setCookieConsent("declined");
+        banner.remove();
+      });
+    }
+  }
+
+  function trackView() {
+    if (!hasAnalyticsConsent()) return;
     var AK = "cirkle_analytics_v2";
     try {
       var data = JSON.parse(localStorage.getItem(AK) || "null") || { totalViews: 0, dailyViews: {}, pages: {}, countries: {} };
@@ -280,6 +391,14 @@
       data.pages[page] = (data.pages[page] || 0) + 1;
 
       localStorage.setItem(AK, JSON.stringify(data));
+
+      if (window.gtag) {
+        window.gtag("event", "page_view", {
+          page_path: page,
+          page_title: document.title || "",
+          page_location: location.href
+        });
+      }
 
       /* Try to detect country (best-effort, non-blocking) */
       if (!sessionStorage.getItem("cirkle_geo_done")) {
@@ -297,6 +416,70 @@
           .catch(function () { sessionStorage.setItem("cirkle_geo_done", "1"); });
       }
     } catch (e) {}
-  })();
+  }
+
+  var cookieSettingsLink = document.getElementById("cookieSettingsLink");
+  if (cookieSettingsLink) {
+    cookieSettingsLink.addEventListener("click", function (event) {
+      event.preventDefault();
+      showCookieBanner(true);
+    });
+  }
+
+  showCookieBanner();
+  if (hasAnalyticsConsent()) loadGoogleAnalytics();
+  trackView();
 
 })();
+
+  /* ========================================
+     THEME TOGGLE — dark/light mode with rotation
+     ======================================== */
+  (function initTheme() {
+    var THEME_KEY = "cirkle_theme_v1";
+    var themeToggle = document.getElementById("themeToggle");
+    var themeIcon = document.getElementById("themeIcon");
+    
+    // Load saved theme or default to dark
+    var savedTheme = localStorage.getItem(THEME_KEY) || "dark";
+    if (savedTheme === "light") {
+      document.body.classList.add("light-mode");
+      updateIcon(true);
+    }
+    
+    function updateIcon(isLight) {
+      if (!themeIcon) return;
+      if (isLight) {
+        // Sun icon for light mode
+        themeIcon.innerHTML = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>';
+      } else {
+        // Moon icon for dark mode
+        themeIcon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+      }
+    }
+    
+    if (themeToggle) {
+      themeToggle.addEventListener("click", function() {
+        var isCurrentlyLight = document.body.classList.contains("light-mode");
+        
+        // Add rotation animation
+        themeToggle.classList.add("rotating");
+        
+        setTimeout(function() {
+          if (isCurrentlyLight) {
+            document.body.classList.remove("light-mode");
+            localStorage.setItem(THEME_KEY, "dark");
+            updateIcon(false);
+          } else {
+            document.body.classList.add("light-mode");
+            localStorage.setItem(THEME_KEY, "light");
+            updateIcon(true);
+          }
+          
+          setTimeout(function() {
+            themeToggle.classList.remove("rotating");
+          }, 500);
+        }, 100);
+      });
+    }
+  })();

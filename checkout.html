@@ -7,15 +7,27 @@
   <link rel="shortcut icon" href="assets/images/tlogo.png" />
   <meta property="og:image" content="https://cirklewebsite.vercel.app/assets/images/Cirkle_Turns_-_1.webp"/>
   <link rel="stylesheet" href="assets/css/style.css" />
+    <link rel="stylesheet" href="assets/css/theme-green.css" />
   <script src="https://js.stripe.com/v3/"></script>
   <style>
     *{margin:0;padding:0;box-sizing:border-box}
-    body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:#050d1a;color:#c8d8ec;min-height:100vh}
+    body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--bg-primary);color:var(--text-primary);min-height:100vh}
+    
+    /* Fix MyCirkle button overflow */
+    .nav-cta {
+      max-width: 130px;
+      font-size: 0.8rem !important;
+      padding: 8px 14px !important;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
     .bg{position:fixed;inset:0;z-index:-1;overflow:hidden}
     .orb{position:absolute;border-radius:50%;filter:blur(120px);opacity:.26;animation:float 16s ease-in-out infinite}
-    .orb:nth-child(1){width:520px;height:520px;left:-140px;top:-140px;background:#0066ff}
-    .orb:nth-child(2){width:420px;height:420px;right:-120px;top:30%;background:#00d4ff;animation-delay:-6s}
-    .orb:nth-child(3){width:380px;height:380px;left:34%;bottom:-140px;background:#7b61ff;animation-delay:-10s}
+    .orb:nth-child(1){width:520px;height:520px;left:-140px;top:-140px;background:var(--orb-1)}
+    .orb:nth-child(2){width:420px;height:420px;right:-120px;top:30%;background:var(--orb-2);animation-delay:-6s}
+    .orb:nth-child(3){width:380px;height:380px;left:34%;bottom:-140px;background:var(--orb-3);animation-delay:-10s}
     @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-26px)}}
     @keyframes slideInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
     @keyframes spin{to{transform:rotate(360deg)}}
@@ -27,17 +39,17 @@
 
     .steps{display:flex;gap:12px;margin-bottom:32px;align-items:center;justify-content:center;flex-wrap:wrap}
     .step{width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.2);display:grid;place-items:center;font-weight:700;transition:all .3s}
-    .step.active{background:linear-gradient(135deg,#00b4ff,#0066ff);border-color:#0066ff;color:#fff;box-shadow:0 0 20px rgba(0,130,255,.4)}
+    .step.active{background:linear-gradient(135deg,var(--primary),var(--primary-dark));border-color:var(--primary);color:#fff;box-shadow:0 0 20px rgba(16,185,129,.4)}
     .step.completed{background:linear-gradient(135deg,#4ade80,#22c55e);border-color:#22c55e;color:#fff}
-    .step.pending{color:#5a7a9a}
+    .step.pending{color:var(--text-muted)}
     .step-separator{width:20px;height:2px;background:rgba(255,255,255,.15)}
-    .step-separator.active{background:linear-gradient(90deg,#00b4ff,#0066ff)}
+    .step-separator.active{background:linear-gradient(90deg,var(--primary-light),var(--primary-dark))}
 
-    .card{background:linear-gradient(180deg,rgba(10,22,45,.92),rgba(6,14,28,.94));border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:30px;box-shadow:0 35px 100px rgba(0,0,0,.45)}
+    .card{background:var(--card-bg);border:1px solid var(--border);border-radius:20px;padding:30px;box-shadow:0 35px 100px rgba(0,0,0,.45)}
     .section{display:none}
     .section.active{display:block;animation:slideInUp .38s ease}
-    h2{color:#fff;font-size:1.4rem;margin-bottom:8px}
-    .subtitle{color:#86a7cb;font-size:.95rem;margin-bottom:20px}
+    h2{color:var(--text-primary);font-size:1.4rem;margin-bottom:8px}
+    .subtitle{color:var(--text-secondary);font-size:.95rem;margin-bottom:20px}
 
     .cart-item{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
     .item-name{font-weight:600;color:#fff}

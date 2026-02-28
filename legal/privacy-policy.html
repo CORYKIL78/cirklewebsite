@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Privacy Policy — Cirkle Development</title>
+  <title>Privacy Policy - Cirkle Development</title>
   <link rel="shortcut icon" href="../../assets/images/tlogo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/theme-green.css" />
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"><div class="orb"></div><div class="orb"></div><div class="orb"></div></div>
@@ -17,8 +18,8 @@
     <section class="page-hero">
       <div class="container">
         <div class="section-label reveal">Legal</div>
-        <h1 class="reveal delay-1"><span class="text-gradient">Privacy</span> Policy</h1>
-        <p class="page-desc reveal delay-2">Last updated: February 2026</p>
+        <h1 class="reveal delay-1"><span class="text-gradient" id="privacyTitle">Privacy</span> Policy</h1>
+        <p class="page-desc reveal delay-2" id="privacySubtitle">Last updated: February 2026</p>
       </div>
     </section>
 
@@ -54,16 +55,19 @@
           <p>We use the following third-party services:</p>
           <ul style="color:var(--muted);line-height:2;margin-top:.5rem">
             <li><strong>Roblox Corporation</strong> — game hosting, DataStores, and player accounts</li>
-            <li><strong>Stripe</strong> — product sales and payment processing</li>
-            <li><strong>Google Fonts</strong> — web typography (no tracking cookies)</li>
-            <li><strong>GitHub Pages</strong> — website hosting</li>
+            <li><strong>Stripe</strong> - product sales and payment processing</li>
+            <li><strong>Google Analytics</strong> - optional website analytics (loaded only after cookie consent)</li>
+            <li><strong>Google Fonts</strong> - web typography (no tracking cookies)</li>
+            <li><strong>GitHub Pages</strong> - website hosting</li>
           </ul>
           <p style="margin-top:.75rem">Each provider has their own privacy policy, and we encourage you to review them.</p>
         </div>
 
         <div class="content-card reveal" style="margin-bottom:1.5rem">
           <h2>5. Cookies &amp; Local Storage</h2>
-          <p>This website does not use tracking cookies. We use browser localStorage to store your site preferences and cached product data locally. This data is not transmitted to any server.</p>
+          <p>We use a cookie consent popup on first visit. If you accept analytics cookies, we store website view counts, page visits, and country-level visit statistics (best-effort geo lookup) to help improve site performance and support decisions.</p>
+          <p style="margin-top:.75rem">If you decline, analytics tracking is disabled. We still use essential localStorage for preferences, cart/session features, and product cache functionality.</p>
+          <p style="margin-top:.75rem">You can reopen and change your cookie preference at any time from the footer using <strong>Cookie Settings</strong>.</p>
         </div>
 
         <div class="content-card reveal" style="margin-bottom:1.5rem">
@@ -93,5 +97,22 @@
   <div id="site-footer"></div>
   <script src="../assets/js/config-store.js"></script>
   <script src="../assets/js/site-shell.js"></script>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var scope = params.get('scope');
+      var titleEl = document.getElementById('privacyTitle');
+      var subtitleEl = document.getElementById('privacySubtitle');
+      if (!titleEl || !subtitleEl) return;
+
+      if (scope === 'mycirkle') {
+        titleEl.textContent = 'MyCirkle Privacy';
+        subtitleEl.textContent = 'Applies to MyCirkle services · Last updated: February 2026';
+      } else if (scope === 'account') {
+        titleEl.textContent = 'Online Account Privacy';
+        subtitleEl.textContent = 'Applies to the general online account area · Last updated: February 2026';
+      }
+    })();
+  </script>
 </body>
 </html>

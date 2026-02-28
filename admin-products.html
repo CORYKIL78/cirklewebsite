@@ -172,15 +172,39 @@
         </section>
 
         <section id="tab-analytics" class="panel">
+          <div class="card">
+            <h2>Analytics Filters</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+              <button class="btn btn-secondary" onclick="loadAnalytics('today')" id="filterToday">📅 Today</button>
+              <button class="btn btn-secondary" onclick="loadAnalytics('week')" id="filterWeek">📆 This Week</button>
+              <button class="btn btn-secondary" onclick="loadAnalytics('month')" id="filterMonth">📅 This Month</button>
+              <button class="btn btn-secondary" onclick="loadAnalytics('lastMonth')" id="filterLastMonth">📅 Last Month</button>
+              <button class="btn btn-secondary" onclick="loadAnalytics('sixMonths')" id="filterSixMonths">📅 6 Months</button>
+              <button class="btn btn-secondary" onclick="loadAnalytics('year')" id="filterYear">📅 Last Year</button>
+              <button class="btn btn-primary" onclick="loadAnalytics('lifetime')" id="filterLifetime">🌍 Lifetime</button>
+            </div>
+          </div>
+
           <div class="stats">
             <div class="stat"><div class="k">Total Views</div><div class="v" id="aViews">0</div></div>
             <div class="stat"><div class="k">Total Purchases</div><div class="v" id="aPurchases">0</div></div>
             <div class="stat"><div class="k">Total Revenue</div><div class="v" id="aRevenue">€0.00</div></div>
-            <div class="stat"><div class="k">Unique Visitors</div><div class="v" id="aUnique">0</div></div>
+            <div class="stat"><div class="k">Current Filter</div><div class="v" id="aCurrentFilter">Lifetime</div></div>
           </div>
+
           <div class="card">
-            <h2>Page Analytics</h2>
-            <div class="list" id="analyticsList" style="max-height:300px;overflow:auto"></div>
+            <h2>World Map - Visitor Distribution</h2>
+            <div id="worldMapContainer" style="width:100%;height:400px;background:rgba(0,0,0,.2);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#8eb3d9;font-size:.9rem">Loading map...</div>
+          </div>
+
+          <div class="card">
+            <h2>Country Analytics</h2>
+            <div class="list" id="countryList" style="max-height:300px;overflow:auto"></div>
+          </div>
+
+          <div class="card">
+            <h2>Product Analytics</h2>
+            <div class="list" id="analyticsList" style="max-height:400px;overflow:auto"></div>
           </div>
         </section>
 
@@ -406,7 +430,7 @@
 
   <script>
     const API_URL = 'https://cirkle-products-api.marcusray.workers.dev';
-    const BLOGS_STORAGE_KEY = 'cirkle_admin_blogs_v1';
+    const BLOGS_STORAGE_KEY = 'cirkle_blogs_v2';  // Must match blogs.html key so blogs appear on public page
     const ADMINS = {
       '1088907566844739624': { pin: '061021', name: 'Marcus Ray' },
       '1002932344799371354': { pin: '486133', name: 'Appler Smith' },
@@ -630,16 +654,47 @@
         return;
       }
 
-      const payload = { title, description: desc, price, featured, status, inventoryCount: copies, currency: 'EUR' };
-      const formData = new FormData();
-      formData.append('data', JSON.stringify(payload));
-      tempBanners.forEach((b, i) => formData.append(`banner_${i}`, b));
-      tempFiles.forEach((f, i) => formData.append(`file_${i}`, f));
+      // Convert files to base64
+      const fileToBase64 = (file) => {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const base64String = reader.result.split(',')[1];
+            resolve({ fileName: file.name, base64: base64String });
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      };
 
       try {
+        // Convert all banners and files to base64
+        const banners = await Promise.all(tempBanners.map(fileToBase64));
+        const productFiles = await Promise.all(tempFiles.map(fileToBase64));
+
+        // Use first banner as coverImage
+        const coverImage = banners.length > 0 ? banners[0].base64 : '';
+        const productFile = productFiles.length > 0 ? productFiles[0] : null;
+
+        const payload = {
+          title,
+          description: desc,
+          price,
+          featured,
+          status,
+          inventoryCount: copies,
+          currency: 'EUR',
+          coverImage,
+          productFile
+        };
+
         const endpoint = editingProductId ? `${API_URL}/products/${editingProductId}` : `${API_URL}/products`;
         const method = editingProductId ? 'PUT' : 'POST';
-        const res = await fetch(endpoint, { method, body: formData });
+        const res = await fetch(endpoint, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
         const data = await res.json();
 
         if (!res.ok) {
@@ -679,7 +734,7 @@
           <div class="row">
             <div>
               <h3>${p.title}</h3>
-              <p>€${Number(p.price || 0).toFixed(2)} · ${statusBadge}</p>
+              <p>€${Number(p.price || 0).toFixed(2)} · 👁️ ${p.views || 0} views · ${statusBadge}</p>
             </div>
             <div class="actions">
               <button class="btn btn-secondary btn-sm" onclick="openEditProductModal('${p.id}')">Edit</button>
@@ -825,14 +880,48 @@
         return;
       }
 
-      const payload = { title, description: desc, price, featured, status, outOfStock, inventoryCount: copies, currency: 'EUR' };
-      const formData = new FormData();
-      formData.append('data', JSON.stringify(payload));
-      editTempBanners.forEach((b, i) => formData.append(`banner_${i}`, b));
-      editTempFiles.forEach((f, i) => formData.append(`file_${i}`, f));
+      // Convert files to base64
+      const fileToBase64 = (file) => {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const base64String = reader.result.split(',')[1];
+            resolve({ fileName: file.name, base64: base64String });
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      };
 
       try {
-        const res = await fetch(`${API_URL}/products/${editingProductId}`, { method: 'PUT', body: formData });
+        // Convert all banners and files to base64
+        const banners = editTempBanners.length > 0 ? await Promise.all(editTempBanners.map(fileToBase64)) : [];
+        const productFiles = editTempFiles.length > 0 ? await Promise.all(editTempFiles.map(fileToBase64)) : [];
+
+        // Use first banner as coverImage if provided, otherwise keep existing
+        const coverImage = banners.length > 0 ? banners[0].base64 : undefined;
+        const productFile = productFiles.length > 0 ? productFiles[0] : undefined;
+
+        const payload = { 
+          title, 
+          description: desc, 
+          price, 
+          featured, 
+          status, 
+          outOfStock, 
+          inventoryCount: copies, 
+          currency: 'EUR'
+        };
+
+        // Only include coverImage and productFile if they were updated
+        if (coverImage !== undefined) payload.coverImage = coverImage;
+        if (productFile !== undefined) payload.productFile = productFile;
+
+        const res = await fetch(`${API_URL}/products/${editingProductId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
         const data = await res.json();
 
         if (!res.ok) {
@@ -863,36 +952,132 @@
     }
 
     // ===== ANALYTICS =====
-    async function loadAnalytics() {
+    let currentAnalyticsFilter = 'lifetime';
+
+    async function loadAnalytics(filter = 'lifetime') {
+      currentAnalyticsFilter = filter;
+      
+      // Update button styles
+      ['today', 'week', 'month', 'lastMonth', 'sixMonths', 'year', 'lifetime'].forEach(f => {
+        const btn = document.getElementById(`filter${f.charAt(0).toUpperCase() + f.slice(1)}`);
+        if (btn) btn.style.background = f === filter ? 'linear-gradient(135deg,#00b4ff,#0066ff)' : 'rgba(255,255,255,.06)';
+      });
+
       try {
-        const res = await fetch(`${API_URL}/analytics`);
-        const analytics = await res.json();
-        const totalViews = analytics.reduce((sum, item) => sum + (item.views || 0), 0);
-        const totalPurchases = analytics.reduce((sum, item) => sum + (item.purchases || 0), 0);
-        const totalRevenue = analytics.reduce((sum, item) => sum + Number(item.revenue || 0), 0);
+        const res = await fetch(`${API_URL}/analytics/enhanced?filter=${filter}`);
+        const data = await res.json();
+        
+        // Update stats
+        document.getElementById('aViews').textContent = data.totalViews || 0;
+        document.getElementById('aPurchases').textContent = data.totalPurchases || 0;
+        document.getElementById('aRevenue').textContent = `€${Number(data.totalRevenue || 0).toFixed(2)}`;
+        
+        const filterLabels = {
+          today: 'Today',
+          week: 'This Week',
+          month: 'This Month',
+          lastMonth: 'Last Month',
+          sixMonths: '6 Months',
+          year: 'Last Year',
+          lifetime: 'Lifetime'
+        };
+        document.getElementById('aCurrentFilter').textContent = filterLabels[filter] || 'Lifetime';
 
-        document.getElementById('aViews').textContent = totalViews;
-        document.getElementById('aPurchases').textContent = totalPurchases;
-        document.getElementById('aRevenue').textContent = `€${totalRevenue.toFixed(2)}`;
-        document.getElementById('aUnique').textContent = totalViews;
+        // Render country list
+        const countryList = document.getElementById('countryList');
+        const countryViews = data.countryViews || {};
+        const sortedCountries = Object.entries(countryViews)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 20);
 
+        if (!sortedCountries.length) {
+          countryList.innerHTML = '<div class="row"><p>No country data</p></div>';
+        } else {
+          countryList.innerHTML = sortedCountries.map(([country, views]) => `
+            <div class="row">
+              <div>
+                <h3>${country}</h3>
+                <p>👁️ ${views} views</p>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        // Render world map (simplified version with country data)
+        renderWorldMap(countryViews);
+
+        // Render product analytics
         const list = document.getElementById('analyticsList');
-        if (!analytics.length) {
+        const products = data.byProduct || [];
+        if (!products.length) {
           list.innerHTML = '<div class="row"><p>No analytics yet.</p></div>';
           return;
         }
 
-        list.innerHTML = analytics.map(item => `
+        list.innerHTML = products.map(item => `
           <div class="row">
             <div>
               <h3>${item.title}</h3>
-              <p>Views: ${item.views} · Purchases: ${item.purchases} · Revenue: €${Number(item.revenue).toFixed(2)}</p>
+              <p>👁️ ${item.views} views · 💰 €${Number(item.revenue).toFixed(2)} · 🛒 ${item.purchases} purchases</p>
             </div>
           </div>
         `).join('');
       } catch (e) {
         document.getElementById('analyticsList').innerHTML = '<div class="row"><p>Unable to load analytics</p></div>';
+        console.error('Analytics load error:', e);
       }
+    }
+
+    function renderWorldMap(countryViews) {
+      const container = document.getElementById('worldMapContainer');
+      if (!container) return;
+
+      const max = Math.max(...Object.values(countryViews || {}), 1);
+      
+      // Top countries to display in the map with approximate coordinates
+      const countryCoords = {
+        'US': {x: 15, y: 35, name: 'USA'},
+        'GB': {x: 48, y: 25, name: 'UK'},
+        'CA': {x: 20, y: 20, name: 'Canada'},
+        'AU': {x: 80, y: 70, name: 'Australia'},
+        'DE': {x: 50, y: 28, name: 'Germany'},
+        'FR': {x: 48, y: 30, name: 'France'},
+        'IT': {x: 51, y: 35, name: 'Italy'},
+        'ES': {x: 46, y: 35, name: 'Spain'},
+        'JP': {x: 85, y: 32, name: 'Japan'},
+        'KR': {x: 83, y: 30, name: 'Korea'},
+        'CN': {x: 78, y: 35, name: 'China'},
+        'IN': {x: 72, y: 42, name: 'India'},
+        'BR': {x: 35, y: 55, name: 'Brazil'},
+        'RU': {x: 65, y: 20, name: 'Russia'},
+        'ZA': {x: 55, y: 65, name: 'South Africa'},
+        'SG': {x: 77, y: 50, name: 'Singapore'},
+        'NZ': {x: 85, y: 75, name: 'New Zealand'},
+        'MX': {x: 20, y: 40, name: 'Mexico'},
+        'SE': {x: 52, y: 18, name: 'Sweden'},
+        'NL': {x: 49, y: 27, name: 'Netherlands'}
+      };
+
+      // Create SVG world map style visualization
+      let svgContent = Object.entries(countryCoords).map(([code, {x, y, name}]) => {
+        const views = countryViews[code] || 0;
+        const intensity = views > 0 ? Math.min(views / max, 1) : 0;
+        const radius = 1.5 + intensity * 2.5;
+        const opacity = 0.3 + intensity * 0.7;
+        
+        return \`<g>
+          <circle cx="\${x}" cy="\${y}" r="\${radius * 1.5}" fill="rgba(0,180,255,\${intensity * 0.3})" />
+          <circle cx="\${x}" cy="\${y}" r="\${radius}" fill="rgba(0,180,255,\${opacity})" stroke="rgba(0,220,255,0.6)" stroke-width="0.15" />
+          <title>\${name}: \${views} view\${views !== 1 ? 's' : ''}</title>
+        </g>\`;
+      }).join('');
+
+      const html = \`<svg viewBox="0 0 100 100" style="width:100%;height:100%;background:rgba(5,13,26,.8);border-radius:8px">
+        <rect width="100" height="100" fill="rgba(0,50,100,.1)"/>
+        \${svgContent}
+      </svg>\`;
+
+      container.innerHTML = html;
     }
 
     // ===== CUSTOMERS =====
