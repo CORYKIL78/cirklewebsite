@@ -9,7 +9,7 @@
   var depth = location.pathname.replace(/^\//, "").split("/").filter(Boolean).length;
   var prefix = depth <= 1 ? "" : "../".repeat(depth - 1);
   function r(p) { return prefix + p; }
-  var logoUrl = "https://pe56d.s3.amazonaws.com/o_1iem9s6suksg13at1dfu1ja21e0c1i.png";
+  var logoUrl = "assets/images/tlogo.png";
 
   var chevron = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l4 4 4-4"/></svg>';
 
@@ -35,13 +35,7 @@
                 <a href="' + r("resources/sentinel-systems") + '"><span class="dd-icon">🛡️</span> Sentinel Security</a>\
               </div>\
             </div>\
-            <div class="nav-dropdown">\
-              <button>Our Products ' + chevron + '</button>\
-              <div class="dropdown-panel">\
-                <a href="' + r("products") + '"><span class="dd-icon">🛒</span> All Products</a>\
-                <a href="' + r("products") + '#featured"><span class="dd-icon">⭐</span> Featured</a>\
-              </div>\
-            </div>\
+            <a href="' + r("products") + '">Our Products</a>\
             <div class="nav-dropdown">\
               <button>Corporate ' + chevron + '</button>\
               <div class="dropdown-panel">\

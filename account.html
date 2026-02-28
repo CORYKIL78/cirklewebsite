@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>My Account - Cirkle Development</title>
+  <link rel="shortcut icon" href="https://pe56d.s3.amazonaws.com/o_1iem9s6suksg13at1dfu1ja21e0c1i.png" />
   <style>
     *{margin:0;padding:0;box-sizing:border-box}
     body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:#050d1a;color:#c8d8ec;min-height:100vh}
@@ -259,11 +260,14 @@
 
         container.innerHTML = purchases.map(purchase => {
           const date = new Date(purchase.completedAt || purchase.createdAt || Date.now()).toLocaleDateString();
+          const orderId = purchase.orderId || 'N/A';
           return `
             <div class="purchase-item">
-              <div>
+              <div style="flex:1">
                 <h3>${purchase.title || 'Product'}</h3>
+                <p>Order ID: <strong>${orderId}</strong></p>
                 <p>Purchased on ${date}</p>
+                ${purchase.total ? `<p>Total: <strong>€${Number(purchase.total).toFixed(2)}</strong></p>` : ''}
               </div>
               <button class="btn btn-primary" onclick="downloadProduct('${purchase.fileKey || ''}')">Download</button>
             </div>

@@ -17,6 +17,7 @@
       description: String(p.description || p.short_description || p.body || "").replace(/<[^>]*>/g, "").trim(),
       price: price,
       image: String(p.coverImage || p.cover_image || p.image || p.image_url || p.thumbnail || "").trim(),
+      featured: p.featured || false,
       status: String(p.status || "active").trim(),
       inventoryCount: typeof p.inventoryCount === "number" ? p.inventoryCount : null,
       checkoutUrl: "",
@@ -260,7 +261,11 @@
 
   if (document.getElementById("featuredGrid")) {
     sync(false).then(function (cache) {
-      renderGrid("featuredGrid", cache.products, 3);
+      var featured = cache.products.filter(function(p) { return p.featured === true; });
+      if (featured.length > 0) {
+        document.getElementById("featuredSection").style.display = "block";
+        renderGrid("featuredGrid", featured);
+      }
     });
   }
 })();

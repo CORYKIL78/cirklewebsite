@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin Dashboard - Cirkle Development</title>
+  <link rel="shortcut icon" href="https://pe56d.s3.amazonaws.com/o_1iem9s6suksg13at1dfu1ja21e0c1i.png" />
   <style>
     *{margin:0;padding:0;box-sizing:border-box}
     body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:#050d1a;color:#d1e4fb;min-height:100vh;overflow-x:hidden}
@@ -227,6 +228,11 @@
         <div class="form-group"><label>Description</label><textarea id="pDescription" rows="4"></textarea></div>
         <div class="form-group"><label>Price (EUR)</label><input id="pPrice" type="number" step="0.01" /></div>
         
+        <div class="form-group" style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+          <input type="checkbox" id="pFeatured" style="width:20px;height:20px;cursor:pointer" />
+          <label style="margin:0;flex:1;cursor:pointer">⭐ Featured Product (Show on homepage)</label>
+        </div>
+        
         <div class="form-group"><label>Product Banner Images (Min 1, Max 10)</label>
           <div class="file-upload-area" id="bannerDropZone" onclick="clickBannerUpload()" ondrop="handleBannerDrop(event)" ondragover="event.preventDefault(); this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')">
             <div style="color:#9ab9db"><strong>Click to upload or drag & drop</strong></div>
@@ -272,6 +278,11 @@
         <div class="form-group"><label>Title</label><input id="ePTitle" /></div>
         <div class="form-group"><label>Description</label><textarea id="ePDescription" rows="4"></textarea></div>
         <div class="form-group"><label>Price (EUR)</label><input id="ePPrice" type="number" step="0.01" /></div>
+        
+        <div class="form-group" style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+          <input type="checkbox" id="ePFeatured" style="width:20px;height:20px;cursor:pointer" />
+          <label style="margin:0;flex:1;cursor:pointer">⭐ Featured Product (Show on homepage)</label>
+        </div>
         
         <div class="form-group"><label>Product Banner Images</label>
           <div id="eBannerList" style="margin-top:12px;margin-bottom:12px"></div>
@@ -487,6 +498,7 @@
       document.getElementById('pTitle').value = '';
       document.getElementById('pDescription').value = '';
       document.getElementById('pPrice').value = '';
+      document.getElementById('pFeatured').checked = false;
       document.getElementById('pStatus').value = 'draft';
       document.getElementById('bannerList').innerHTML = '';
       document.getElementById('filesList').innerHTML = '';
@@ -608,6 +620,7 @@
       const title = document.getElementById('pTitle').value.trim();
       const desc = document.getElementById('pDescription').value.trim();
       const price = parseFloat(document.getElementById('pPrice').value);
+      const featured = document.getElementById('pFeatured').checked;
       const status = document.getElementById('pStatus').value;
       const copies = status === 'limited-copies' ? parseInt(document.getElementById('pCopies').value) : null;
 
@@ -616,7 +629,7 @@
         return;
       }
 
-      const payload = { title, description: desc, price, status, inventoryCount: copies, currency: 'EUR' };
+      const payload = { title, description: desc, price, featured, status, inventoryCount: copies, currency: 'EUR' };
       const formData = new FormData();
       formData.append('data', JSON.stringify(payload));
       tempBanners.forEach((b, i) => formData.append(`banner_${i}`, b));
@@ -686,6 +699,7 @@
       document.getElementById('ePTitle').value = product.title || '';
       document.getElementById('ePDescription').value = product.description || '';
       document.getElementById('ePPrice').value = product.price || '';
+      document.getElementById('ePFeatured').checked = product.featured || false;
       document.getElementById('ePStatus').value = product.status || 'draft';
       document.getElementById('eShowOutOfStock').checked = product.outOfStock || false;
       
@@ -800,6 +814,7 @@
       const title = document.getElementById('ePTitle').value.trim();
       const desc = document.getElementById('ePDescription').value.trim();
       const price = parseFloat(document.getElementById('ePPrice').value);
+      const featured = document.getElementById('ePFeatured').checked;
       const status = document.getElementById('ePStatus').value;
       const outOfStock = document.getElementById('eShowOutOfStock').checked;
       const copies = status === 'limited-copies' ? parseInt(document.getElementById('ePCopies').value) : null;
@@ -809,7 +824,7 @@
         return;
       }
 
-      const payload = { title, description: desc, price, status, outOfStock, inventoryCount: copies, currency: 'EUR' };
+      const payload = { title, description: desc, price, featured, status, outOfStock, inventoryCount: copies, currency: 'EUR' };
       const formData = new FormData();
       formData.append('data', JSON.stringify(payload));
       editTempBanners.forEach((b, i) => formData.append(`banner_${i}`, b));
@@ -953,7 +968,7 @@
       editingBlogId = null;
     }
 
-    async function loadBlogs() {
+    function loadBlogs() {
       try {
         blogs = JSON.parse(localStorage.getItem(BLOGS_STORAGE_KEY) || '[]');
       } catch {
@@ -962,7 +977,7 @@
 
       const list = document.getElementById('blogsList');
       if (!blogs.length) {
-        list.innerHTML = '<div class="row"><p>No blogs yet.</p></div>';
+        list.innerHTML = '<div class="row"><p style="color:#8eb3d9">No blogs yet. Create your first blog post!</p></div>';
         return;
       }
 
@@ -1130,12 +1145,17 @@
     function confirmDeleteClient(id) {
       showConfirm('Delete Client', 'Are you sure?', async () => {
         try {
-          const res = await fetch(`${API_URL}/marketing/clients/${id}`, { method: 'DELETE' });
-          if (!res.ok) throw new Error('Failed');
+          const res = await fetch(`${API_URL}/marketing/clients/${id}`, { 
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' }
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || data.message || 'Failed to delete client');
           toast('Client deleted!');
           await loadMarketingClients();
         } catch (e) {
           toast('Error: ' + e.message, 'error');
+          console.error('Delete client error:', e);
         }
       });
     }
