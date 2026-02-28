@@ -85,8 +85,8 @@
 
     el.innerHTML = list.map(function (p, i) {
       var img = p.image
-        ? '<img src="' + p.image + '" alt="' + p.title + '" loading="lazy" style="width:100%;height:280px;object-fit:cover;border-radius:12px"/>'
-        : '<span class="no-img">No image</span>';
+        ? '<img src="' + p.image + '" alt="' + p.title + '" loading="lazy" style="width:100%;height:280px;object-fit:cover;border-radius:12px;background:linear-gradient(135deg,rgba(0,180,255,.1),rgba(16,185,129,.1))" />'
+        : '<div style="width:100%;height:280px;background:linear-gradient(135deg,rgba(0,180,255,.1),rgba(16,185,129,.1));border-radius:12px;display:flex;align-items:center;justify-content:center;color:#90a4bf;font-size:.9rem">Product Image</div>';
 
       var statusBadge = '';
       var isSoldOut = p.status === 'sold-out';

@@ -169,6 +169,10 @@
         <div class="alert error" id="error5"></div>
         <div class="form-actions">
           <button class="btn btn-secondary" onclick="goToStep(4)">Back</button>
+          <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:.85rem;color:#90a4bf;cursor:pointer">
+            <input type="checkbox" id="testModeCheckbox" style="cursor:pointer" />
+            <span>Dev Mode: Skip Stripe (testing only)</span>
+          </label>
           <button class="btn btn-primary" id="payBtn" onclick="processPayment()">Continue to Stripe Checkout</button>
         </div>
       </section>
@@ -328,13 +332,38 @@
     async function processPayment() {
       clearError(5);
       const payBtn = document.getElementById('payBtn');
+      const testModeCheckbox = document.getElementById('testModeCheckbox');
+      const isTestMode = testModeCheckbox && testModeCheckbox.checked;
+      
       payBtn.disabled = true;
-      document.getElementById('loadingText').textContent = 'Redirecting to Stripe...';
+      document.getElementById('loadingText').textContent = isTestMode ? 'Processing test payment...' : 'Redirecting to Stripe...';
       document.getElementById('loadingState').style.display = 'block';
 
       try {
         const firstName = document.getElementById('firstName').value.trim() || 'Customer';
         const newOrderId = generateOrderId();
+        
+        // Test mode directly completes without Stripe
+        if (isTestMode) {
+          // Store order info for success page
+          sessionStorage.setItem('cirkle_order_id', newOrderId);
+          const cartTotal = cart.reduce((sum, item) => sum + Number(item.price || 0), 0);
+          sessionStorage.setItem('cirkle_order_total', cartTotal.toFixed(2));
+          sessionStorage.setItem('cirkle_order_email', verifiedEmail);
+          sessionStorage.setItem('cirkle_order_name', firstName);
+          sessionStorage.setItem('cirkle_order_method', 'test');
+          
+          // Simulate order fulfillment
+          const cartProducts = cart.map(item => item.title).join(', ');
+          console.log('Test mode: Order completed', { firstName, email: verifiedEmail, products: cartProducts, total: sessionStorage.getItem('cirkle_order_total') });
+          
+          // Clear cart and redirect to success
+          localStorage.removeItem('cirkle_cart');
+          setTimeout(() => { window.location.href = '/checkout-success.html'; }, 500);
+          return;
+        }
+        
+        // Normal Stripe checkout
         const res = await fetch(`${API_URL}/checkout`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
