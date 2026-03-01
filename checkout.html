@@ -346,20 +346,41 @@
         // Test mode directly completes without Stripe
         if (isTestMode) {
           // Store order info for success page
-          sessionStorage.setItem('cirkle_order_id', newOrderId);
+          const newOid = newOrderId;
+          sessionStorage.setItem('cirkle_order_id', newOid);
           const cartTotal = cart.reduce((sum, item) => sum + Number(item.price || 0), 0);
           sessionStorage.setItem('cirkle_order_total', cartTotal.toFixed(2));
           sessionStorage.setItem('cirkle_order_email', verifiedEmail);
           sessionStorage.setItem('cirkle_order_name', firstName);
           sessionStorage.setItem('cirkle_order_method', 'test');
           
-          // Simulate order fulfillment
-          const cartProducts = cart.map(item => item.title).join(', ');
-          console.log('Test mode: Order completed', { firstName, email: verifiedEmail, products: cartProducts, total: sessionStorage.getItem('cirkle_order_total') });
+          // Call backend test-fulfill to send email, Discord webhook, create customer record
+          document.getElementById('loadingText').textContent = 'Fulfilling order...';
+          try {
+            const fulfillRes = await fetch(`${API_URL}/checkout/test-fulfill`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                email: verifiedEmail,
+                firstName: firstName,
+                cartItems: cart,
+                orderId: newOid
+              })
+            });
+            const fulfillData = await fulfillRes.json();
+            console.log('Test mode fulfillment result:', fulfillData);
+            
+            if (fulfillData.emailSent) {
+              sessionStorage.setItem('cirkle_order_email_sent', 'true');
+            }
+          } catch (fulfillErr) {
+            console.error('Test mode fulfillment error:', fulfillErr);
+            // Continue to success page even if fulfillment had issues
+          }
           
           // Clear cart and redirect to success
           localStorage.removeItem('cirkle_cart');
-          setTimeout(() => { window.location.href = '/checkout-success.html'; }, 500);
+          window.location.href = '/checkout-success.html';
           return;
         }
         

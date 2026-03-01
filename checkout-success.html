@@ -73,14 +73,19 @@
 
             // Test mode: no session_id, but has sessionStorage data
             if (!sessionId && orderId) {
-                document.getElementById('emailStatusText').textContent = 'Test mode: Order processing skipped. Ready for manual confirmation.';
+                const emailWasSent = sessionStorage.getItem('cirkle_order_email_sent') === 'true';
+                if (emailWasSent) {
+                    document.getElementById('emailStatusText').textContent = 'Order fulfilled! Your product email has been sent to ' + orderEmail + '.';
+                } else {
+                    document.getElementById('emailStatusText').textContent = 'Order fulfilled via test mode. Check your email for product delivery.';
+                }
                 document.getElementById('orderDetails').innerHTML =
                     '<div class="detail-row"><span class="detail-label">Order ID</span><span class="detail-value">' + orderId + '</span></div>' +
                     '<div class="detail-row"><span class="detail-label">Name</span><span class="detail-value">' + (orderName || 'Customer') + '</span></div>' +
                     '<div class="detail-row"><span class="detail-label">Email</span><span class="detail-value">' + orderEmail + '</span></div>' +
                     '<div class="detail-row"><span class="detail-label">Total Amount</span><span class="detail-value">\u20ac' + orderTotal + '</span></div>' +
                     '<div class="detail-row"><span class="detail-label">Method</span><span class="detail-value">' + (orderMethod === 'test' ? 'Test Mode' : 'Stripe') + '</span></div>' +
-                    '<div class="detail-row"><span class="detail-label">Status</span><span class="detail-value">Confirmed</span></div>';
+                    '<div class="detail-row"><span class="detail-label">Status</span><span class="detail-value" style="color:#4ade80">✓ Confirmed & Fulfilled</span></div>';
                 return;
             }
 

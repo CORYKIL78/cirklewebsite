@@ -11,12 +11,19 @@
     var amount = parseFloat(p.price);
     var price = Number.isFinite(amount) ? "€" + amount.toFixed(2) : (p.formatted_price || "See price");
 
+    var rawImage = String(p.coverImage || p.cover_image || p.image || p.image_url || p.thumbnail || "").trim();
+    
+    // Fix base64 images: if it's a long string that doesn't start with http/data:, it's raw base64
+    if (rawImage && !rawImage.startsWith('http') && !rawImage.startsWith('data:') && rawImage.length > 200) {
+      rawImage = 'data:image/png;base64,' + rawImage;
+    }
+
     return {
       id: String(p.id || p.product_id || p.slug || p.title || p.name || Math.random()).trim(),
       title: String(p.title || p.name || "Untitled").trim(),
       description: String(p.description || p.short_description || p.body || "").replace(/<[^>]*>/g, "").trim(),
       price: price,
-      image: String(p.coverImage || p.cover_image || p.image || p.image_url || p.thumbnail || "").trim(),
+      image: rawImage,
       featured: p.featured || false,
       status: String(p.status || "active").trim(),
       inventoryCount: typeof p.inventoryCount === "number" ? p.inventoryCount : null,

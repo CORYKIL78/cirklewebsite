@@ -156,6 +156,7 @@
         <button class="nav-btn active" onclick="switchTab('products', this)">📦 Products</button>
         <button class="nav-btn" onclick="switchTab('analytics', this)">📊 Analytics</button>
         <button class="nav-btn" onclick="switchTab('customers', this)">👥 Customers</button>
+        <button class="nav-btn" onclick="switchTab('purchases', this)">🧾 Purchases</button>
         <button class="nav-btn" onclick="switchTab('blogs', this)">📝 Blogs</button>
         <button class="nav-btn" onclick="switchTab('marketing', this)">💼 Marketing</button>
       </aside>
@@ -211,7 +212,16 @@
         <section id="tab-customers" class="panel">
           <div class="card">
             <h2>Customers</h2>
-            <div class="list" id="customersList"></div>
+            <p style="color:#8eb3d9;font-size:.88rem;margin-bottom:16px">Aggregated customer profiles — one entry per unique email. Repeat purchases are merged automatically.</p>
+            <div class="list" id="aggregatedCustomersList"></div>
+          </div>
+        </section>
+
+        <section id="tab-purchases" class="panel">
+          <div class="card">
+            <h2>Purchases</h2>
+            <p style="color:#8eb3d9;font-size:.88rem;margin-bottom:16px">Individual purchase transaction log — every checkout is logged here.</p>
+            <div class="list" id="purchasesList"></div>
           </div>
         </section>
 
@@ -431,7 +441,6 @@
   <script>
     const API_URL = 'https://cirkle-products-api.marcusray.workers.dev';
     const ADMIN_SESSION_KEY = 'cirkle_admin_session_v1';
-    const BLOGS_STORAGE_KEY = 'cirkle_blogs_v2';  // Must match blogs.html key so blogs appear on public page
     const ADMINS = {
       '1088907566844739624': { pin: '061021', name: 'Marcus Ray' },
       '1002932344799371354': { pin: '486133', name: 'Appler Smith' },
@@ -551,7 +560,8 @@
       if (!loadedTabs.has(tab)) loadedTabs.add(tab);
       if (tab === 'products') return loadProducts();
       if (tab === 'analytics') return loadAnalytics();
-      if (tab === 'customers') return loadCustomers();
+      if (tab === 'customers') return loadAggregatedCustomers();
+      if (tab === 'purchases') return loadPurchases();
       if (tab === 'blogs') return loadBlogs();
       if (tab === 'marketing') return loadMarketingClients();
     }
@@ -701,8 +711,9 @@
         return new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => {
-            const base64String = reader.result.split(',')[1];
-            resolve({ fileName: file.name, base64: base64String });
+            const fullDataUri = reader.result; // e.g. data:image/png;base64,ABC...
+            const base64String = fullDataUri.split(',')[1];
+            resolve({ fileName: file.name, base64: base64String, dataUri: fullDataUri });
           };
           reader.onerror = reject;
           reader.readAsDataURL(file);
@@ -714,8 +725,8 @@
         const banners = await Promise.all(tempBanners.map(fileToBase64));
         const productFiles = await Promise.all(tempFiles.map(fileToBase64));
 
-        // Use first banner as coverImage
-        const coverImage = banners.length > 0 ? banners[0].base64 : '';
+        // Use first banner as coverImage (store full data URI so it renders correctly)
+        const coverImage = banners.length > 0 ? banners[0].dataUri : '';
         const productFile = productFiles.length > 0 ? productFiles[0] : null;
 
         const payload = {
@@ -927,8 +938,9 @@
         return new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => {
-            const base64String = reader.result.split(',')[1];
-            resolve({ fileName: file.name, base64: base64String });
+            const fullDataUri = reader.result;
+            const base64String = fullDataUri.split(',')[1];
+            resolve({ fileName: file.name, base64: base64String, dataUri: fullDataUri });
           };
           reader.onerror = reject;
           reader.readAsDataURL(file);
@@ -940,8 +952,8 @@
         const banners = editTempBanners.length > 0 ? await Promise.all(editTempBanners.map(fileToBase64)) : [];
         const productFiles = editTempFiles.length > 0 ? await Promise.all(editTempFiles.map(fileToBase64)) : [];
 
-        // Use first banner as coverImage if provided, otherwise keep existing
-        const coverImage = banners.length > 0 ? banners[0].base64 : undefined;
+        // Use first banner as coverImage if provided, otherwise keep existing (store full data URI)
+        const coverImage = banners.length > 0 ? banners[0].dataUri : undefined;
         const productFile = productFiles.length > 0 ? productFiles[0] : undefined;
 
         const payload = { 
@@ -1122,9 +1134,9 @@
       container.innerHTML = html;
     }
 
-    // ===== CUSTOMERS =====
-    async function loadCustomers() {
-      const list = document.getElementById('customersList');
+    // ===== PURCHASES (individual transaction log) =====
+    async function loadPurchases() {
+      const list = document.getElementById('purchasesList');
       try {
         const res = await fetch(`${API_URL}/customers`);
         if (!res.ok) throw new Error('Failed');
@@ -1134,44 +1146,188 @@
       }
 
       if (!customers.length) {
-        list.innerHTML = '<div class="row"><p>No customers yet.</p></div>';
+        list.innerHTML = '<div class="row"><p>No purchases yet.</p></div>';
         return;
       }
 
-      list.innerHTML = customers.map(customer => `
-        <div class="row" onclick="showCustomerDetails('${customer.email}')">
+      list.innerHTML = customers.map((entry, idx) => `
+        <div class="row" onclick="showPurchaseDetails(${idx})">
           <div>
-            <h3>${customer.firstName || 'Unknown'}</h3>
-            <p>${customer.email} · Success</p>
+            <h3>${entry.firstName || 'Unknown'} — ${entry.email}</h3>
+            <p>${(entry.products || []).map(p => p.title).join(', ') || 'No products'} · €${Number(entry.totalPrice || 0).toFixed(2)} · ${entry.purchaseDate ? new Date(entry.purchaseDate).toLocaleDateString() : 'N/A'}</p>
           </div>
           <div class="actions">
-            <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation()">View</button>
+            <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); showPurchaseDetails(${idx})">View</button>
           </div>
         </div>
       `).join('');
     }
 
-    function showCustomerDetails(email) {
-      const customer = customers.find(c => c.email === email);
-      if (!customer) return;
-      const totalPrice = (customer.products || []).reduce((sum, item) => sum + Number(item.price || 0), 0);
-      
-      document.getElementById('detailTitle').textContent = customer.firstName || 'Customer';
+    function showPurchaseDetails(idx) {
+      const entry = customers[idx];
+      if (!entry) return;
+
+      document.getElementById('detailTitle').textContent = `Purchase — ${entry.firstName || 'Customer'}`;
       document.getElementById('detailActions').innerHTML = '';
       document.getElementById('detailBody').innerHTML = `
-        <div class="form-group" style="margin-bottom:12px"><strong style="color:#fff">First Name:</strong> ${customer.firstName || 'N/A'}</div>
-        <div class="form-group" style="margin-bottom:12px"><strong style="color:#fff">Email:</strong> ${customer.email || 'N/A'}</div>
-        <div class="form-group" style="margin-bottom:12px"><strong style="color:#fff">Purchase Date:</strong> ${customer.purchaseDate ? new Date(customer.purchaseDate).toLocaleString() : 'N/A'}</div>
+        <div class="form-group" style="margin-bottom:8px"><strong style="color:#fff">Name:</strong> ${entry.firstName || 'Unknown'}</div>
+        <div class="form-group" style="margin-bottom:8px"><strong style="color:#fff">Email:</strong> ${entry.email}</div>
+        <div class="form-group" style="margin-bottom:8px"><strong style="color:#fff">Order ID:</strong> ${(entry.orders && entry.orders[0] ? entry.orders[0].orderId : 'N/A')}</div>
+        <div class="form-group" style="margin-bottom:8px"><strong style="color:#fff">Date:</strong> ${entry.purchaseDate ? new Date(entry.purchaseDate).toLocaleString() : 'N/A'}</div>
         <hr style="border-top:1px solid rgba(255,255,255,.1);margin:12px 0">
-        <div style="margin-bottom:12px"><strong style="color:#fff">Products Purchased:</strong></div>
-        ${(customer.products || []).map(item => `
+        ${(entry.products || []).map(item => `
           <div style="margin-bottom:8px;padding:8px;background:rgba(0,180,255,.08);border-radius:6px;border-left:3px solid #00b4ff">
             <div style="color:#fff">${item.title || 'Unknown'}</div>
             <div style="font-size:.85rem;color:#9ab9db">€${Number(item.price || 0).toFixed(2)}</div>
           </div>
         `).join('')}
         <hr style="border-top:1px solid rgba(255,255,255,.1);margin:12px 0">
-        <div><strong style="color:#9ef2c8;font-size:1.1rem">Total: €${totalPrice.toFixed(2)}</strong></div>
+        <div><strong style="color:#9ef2c8;font-size:1.05rem">Total: €${Number(entry.totalPrice || 0).toFixed(2)}</strong></div>
+      `;
+      document.getElementById('detailModal').classList.add('open');
+    }
+
+    // ===== CUSTOMERS (aggregated by email) =====
+    async function loadAggregatedCustomers() {
+      const list = document.getElementById('aggregatedCustomersList');
+      try {
+        const res = await fetch(`${API_URL}/customers`);
+        if (!res.ok) throw new Error('Failed');
+        customers = await res.json();
+      } catch {
+        customers = [];
+      }
+
+      // Aggregate by email
+      const map = {};
+      customers.forEach(entry => {
+        const email = entry.email;
+        if (!map[email]) {
+          map[email] = {
+            firstName: entry.firstName || 'Unknown',
+            email,
+            products: [],
+            orders: [],
+            totalSpent: 0,
+            purchaseCount: 0,
+            firstPurchase: entry.purchaseDate || entry.createdAt,
+            lastPurchase: entry.purchaseDate || entry.createdAt
+          };
+        }
+        const agg = map[email];
+        agg.purchaseCount++;
+        agg.totalSpent += Number(entry.totalPrice || 0);
+        
+        // Keep latest name
+        if (entry.firstName && entry.firstName !== 'Unknown') agg.firstName = entry.firstName;
+        
+        // Collect products (deduplicate by id)
+        (entry.products || []).forEach(p => {
+          if (!agg.products.find(existing => existing.id === p.id)) {
+            agg.products.push(p);
+          }
+        });
+        
+        // Collect orders
+        (entry.orders || []).forEach(o => agg.orders.push(o));
+        
+        // Track first and last purchase dates
+        const d = new Date(entry.purchaseDate || entry.createdAt).getTime();
+        if (d < new Date(agg.firstPurchase).getTime()) agg.firstPurchase = entry.purchaseDate || entry.createdAt;
+        if (d > new Date(agg.lastPurchase).getTime()) agg.lastPurchase = entry.purchaseDate || entry.createdAt;
+      });
+
+      const aggregated = Object.values(map);
+      aggregated.sort((a, b) => new Date(b.lastPurchase).getTime() - new Date(a.lastPurchase).getTime());
+
+      if (!aggregated.length) {
+        list.innerHTML = '<div class="row"><p>No customers yet.</p></div>';
+        return;
+      }
+
+      list.innerHTML = aggregated.map(cust => `
+        <div class="row" onclick="showAggregatedCustomerDetails('${cust.email}')">
+          <div>
+            <h3>${cust.firstName}</h3>
+            <p>${cust.email} · ${cust.products.length} product${cust.products.length !== 1 ? 's' : ''} · ${cust.purchaseCount} purchase${cust.purchaseCount !== 1 ? 's' : ''} · €${cust.totalSpent.toFixed(2)} total</p>
+          </div>
+          <div class="actions">
+            <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); showAggregatedCustomerDetails('${cust.email}')">View</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function showAggregatedCustomerDetails(email) {
+      // Aggregate all entries for this email
+      const entries = customers.filter(c => c.email === email);
+      if (!entries.length) return;
+      
+      const firstName = entries.find(e => e.firstName && e.firstName !== 'Unknown')?.firstName || entries[0].firstName || 'Customer';
+      
+      // Deduplicate products by id
+      const productMap = {};
+      entries.forEach(entry => {
+        (entry.products || []).forEach(p => {
+          if (!productMap[p.id]) {
+            productMap[p.id] = { ...p, count: 1 };
+          }
+        });
+      });
+      const uniqueProducts = Object.values(productMap);
+      
+      // Collect all orders
+      const allOrders = [];
+      entries.forEach(entry => {
+        (entry.orders || []).forEach(o => allOrders.push(o));
+      });
+      allOrders.sort((a, b) => new Date(b.purchaseDate || 0).getTime() - new Date(a.purchaseDate || 0).getTime());
+      
+      const totalSpent = entries.reduce((sum, e) => sum + Number(e.totalPrice || 0), 0);
+      const downloadCount = uniqueProducts.reduce((sum, p) => sum + (p.productFile || p.file ? 1 : 0), 0);
+      
+      document.getElementById('detailTitle').textContent = firstName;
+      document.getElementById('detailActions').innerHTML = '';
+      document.getElementById('detailBody').innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+          <div style="padding:12px;background:rgba(0,180,255,.06);border-radius:8px;text-align:center">
+            <div style="color:#8eb3d9;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em">Products Owned</div>
+            <div style="color:#fff;font-size:1.3rem;font-weight:700;margin-top:4px">${uniqueProducts.length}</div>
+          </div>
+          <div style="padding:12px;background:rgba(0,180,255,.06);border-radius:8px;text-align:center">
+            <div style="color:#8eb3d9;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em">Downloads</div>
+            <div style="color:#fff;font-size:1.3rem;font-weight:700;margin-top:4px">${downloadCount}</div>
+          </div>
+          <div style="padding:12px;background:rgba(0,180,255,.06);border-radius:8px;text-align:center">
+            <div style="color:#8eb3d9;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em">Purchases</div>
+            <div style="color:#fff;font-size:1.3rem;font-weight:700;margin-top:4px">${entries.length}</div>
+          </div>
+          <div style="padding:12px;background:rgba(0,180,255,.06);border-radius:8px;text-align:center">
+            <div style="color:#8eb3d9;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em">Total Spent</div>
+            <div style="color:#9ef2c8;font-size:1.3rem;font-weight:700;margin-top:4px">€${totalSpent.toFixed(2)}</div>
+          </div>
+        </div>
+        
+        <div class="form-group" style="margin-bottom:8px"><strong style="color:#fff">Name:</strong> ${firstName}</div>
+        <div class="form-group" style="margin-bottom:12px"><strong style="color:#fff">Email:</strong> ${email}</div>
+        
+        <hr style="border-top:1px solid rgba(255,255,255,.1);margin:12px 0">
+        <h3 style="color:#00d4ff;margin-bottom:12px;font-size:1rem">📦 Products Owned</h3>
+        ${uniqueProducts.map(p => `
+          <div style="margin-bottom:8px;padding:8px;background:rgba(0,180,255,.08);border-radius:6px;border-left:3px solid #00b4ff">
+            <div style="color:#fff">${p.title || 'Unknown'}</div>
+            <div style="font-size:.85rem;color:#9ab9db">€${Number(p.price || 0).toFixed(2)}${p.productFile || p.file ? ' · 📁 Has file' : ''}</div>
+          </div>
+        `).join('')}
+        
+        <hr style="border-top:1px solid rgba(255,255,255,.1);margin:12px 0">
+        <h3 style="color:#00d4ff;margin-bottom:12px;font-size:1rem">🧾 Order History</h3>
+        ${allOrders.length ? allOrders.map(o => `
+          <div style="margin-bottom:8px;padding:8px;background:rgba(0,180,255,.05);border-radius:6px">
+            <div style="color:#fff;font-size:.9rem">${o.orderId || 'N/A'}</div>
+            <div style="font-size:.82rem;color:#8eb3d9">€${Number(o.totalPrice || 0).toFixed(2)} · ${o.purchaseDate ? new Date(o.purchaseDate).toLocaleString() : 'N/A'}</div>
+          </div>
+        `).join('') : '<p style="color:#6b8aaa;font-size:.88rem">No orders recorded.</p>'}
       `;
       document.getElementById('detailModal').classList.add('open');
     }
@@ -1196,9 +1352,11 @@
       editingBlogId = null;
     }
 
-    function loadBlogs() {
+    async function loadBlogs() {
       try {
-        blogs = JSON.parse(localStorage.getItem(BLOGS_STORAGE_KEY) || '[]');
+        const res = await fetch(`${API_URL}/blogs`);
+        if (!res.ok) throw new Error('Failed to load blogs');
+        blogs = await res.json();
       } catch {
         blogs = [];
       }
@@ -1235,7 +1393,7 @@
       document.getElementById('blogModal').classList.add('open');
     }
 
-    function saveBlog() {
+    async function saveBlog() {
       const title = document.getElementById('bTitle').value.trim();
       const category = document.getElementById('bCategory').value.trim();
       const content = document.getElementById('bContent').value.trim();
@@ -1245,25 +1403,45 @@
         return;
       }
 
-      if (editingBlogId) {
-        blogs = blogs.map(b => b.id === editingBlogId ? { ...b, title, category, content } : b);
-      } else {
-        blogs.unshift({ id: `blog_${Date.now()}`, title, category, content, date: new Date().toISOString() });
+      try {
+        if (editingBlogId) {
+          const res = await fetch(`${API_URL}/blogs/${editingBlogId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, category, content })
+          });
+          if (!res.ok) throw new Error('Failed to update blog');
+          toast('Blog updated!');
+        } else {
+          const res = await fetch(`${API_URL}/blogs`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, category, content })
+          });
+          if (!res.ok) throw new Error('Failed to create blog');
+          toast('Blog published!');
+        }
+        closeBlogModal();
+        await loadBlogs();
+      } catch (e) {
+        toast('Error: ' + e.message, 'error');
       }
-
-      localStorage.setItem(BLOGS_STORAGE_KEY, JSON.stringify(blogs));
-      toast(editingBlogId ? 'Blog updated!' : 'Blog published!');
-      closeBlogModal();
-      loadBlogs();
     }
 
     function confirmDeleteBlog(id) {
-      showConfirm('Delete Blog', 'Are you sure?', () => {
-        blogs = blogs.filter(b => b.id !== id);
-        localStorage.setItem(BLOGS_STORAGE_KEY, JSON.stringify(blogs));
-        toast('Blog deleted');
-        closeBlogModal();
-        loadBlogs();
+      showConfirm('Delete Blog', 'Are you sure?', async () => {
+        try {
+          const res = await fetch(`${API_URL}/blogs/${id}`, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' }
+          });
+          if (!res.ok) throw new Error('Failed to delete blog');
+          toast('Blog deleted');
+          closeBlogModal();
+          await loadBlogs();
+        } catch (e) {
+          toast('Error: ' + e.message, 'error');
+        }
       });
     }
 

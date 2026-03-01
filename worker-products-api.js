@@ -289,27 +289,21 @@ export default {
 
         const customers = await getCustomers(env);
         const email = String(body.email).trim().toLowerCase();
-        const existing = customers.find(c => c.email === email);
         const now = new Date().toISOString();
 
+        // Always add a new customer entry for every purchase (even same person)
         const customer = {
-          id: existing ? existing.id : `cust_${Date.now()}`,
+          id: `cust_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
           firstName: String(body.firstName).trim(),
           email,
           products: Array.isArray(body.products) ? body.products : [],
           purchaseDate: body.purchaseDate || now,
           totalPrice: Number(body.totalPrice || 0),
-          createdAt: existing ? existing.createdAt : now,
+          createdAt: now,
           updatedAt: now
         };
 
-        if (existing) {
-          const index = customers.findIndex(c => c.id === existing.id);
-          customers[index] = customer;
-        } else {
-          customers.push(customer);
-        }
-
+        customers.push(customer);
         await env.PRODUCTS_KV.put('customers_list', JSON.stringify(customers));
         return json({ success: true, customer }, corsHeaders);
       }
@@ -420,6 +414,75 @@ export default {
         return json({ success: true, message: 'Client deleted', client: deletedClient }, corsHeaders);
       }
 
+      // ===== BLOGS API =====
+      if (method === 'GET' && path === '/blogs') {
+        const data = await env.PRODUCTS_KV.get('blogs_list');
+        const blogs = data ? JSON.parse(data) : [];
+        blogs.sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
+        return json(blogs, corsHeaders);
+      }
+
+      if (method === 'POST' && path === '/blogs') {
+        const body = await request.json();
+        const title = body.title ? String(body.title).trim() : '';
+        const content = body.content ? String(body.content).trim() : '';
+        const category = body.category ? String(body.category).trim() : 'General';
+
+        if (!title || !content) {
+          return json({ error: 'Title and content are required' }, corsHeaders, 400);
+        }
+
+        const data = await env.PRODUCTS_KV.get('blogs_list');
+        const blogs = data ? JSON.parse(data) : [];
+
+        const blog = {
+          id: `blog_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+          title,
+          category,
+          content,
+          date: new Date().toISOString()
+        };
+
+        blogs.unshift(blog);
+        await env.PRODUCTS_KV.put('blogs_list', JSON.stringify(blogs));
+        return json({ success: true, blog }, corsHeaders);
+      }
+
+      if (method === 'PUT' && path.match(/^\/blogs\/[^/]+$/)) {
+        const blogId = path.split('/')[2];
+        const body = await request.json();
+        const data = await env.PRODUCTS_KV.get('blogs_list');
+        const blogs = data ? JSON.parse(data) : [];
+        const index = blogs.findIndex(b => b.id === blogId);
+
+        if (index === -1) {
+          return json({ error: 'Blog not found' }, corsHeaders, 404);
+        }
+
+        if (body.title) blogs[index].title = String(body.title).trim();
+        if (body.content) blogs[index].content = String(body.content).trim();
+        if (body.category !== undefined) blogs[index].category = String(body.category).trim();
+        blogs[index].updatedAt = new Date().toISOString();
+
+        await env.PRODUCTS_KV.put('blogs_list', JSON.stringify(blogs));
+        return json({ success: true, blog: blogs[index] }, corsHeaders);
+      }
+
+      if (method === 'DELETE' && path.match(/^\/blogs\/[^/]+$/)) {
+        const blogId = path.split('/')[2];
+        const data = await env.PRODUCTS_KV.get('blogs_list');
+        const blogs = data ? JSON.parse(data) : [];
+        const index = blogs.findIndex(b => b.id === blogId);
+
+        if (index === -1) {
+          return json({ error: 'Blog not found' }, corsHeaders, 404);
+        }
+
+        const deletedBlog = blogs.splice(index, 1)[0];
+        await env.PRODUCTS_KV.put('blogs_list', JSON.stringify(blogs));
+        return json({ success: true, message: 'Blog deleted', blog: deletedBlog }, corsHeaders);
+      }
+
       if (method === 'POST' && path === '/admin/seed-test-product') {
         const products = await getProducts(env);
         const existing = products.find(p => p.id === 'test_stripe_product' || p.title === 'Stripe Test Product');
@@ -513,6 +576,115 @@ export default {
 
         const result = await fulfillCheckoutSession(env, sessionId);
         return json(result, corsHeaders, result.success ? 200 : 400);
+      }
+
+      if (method === 'POST' && path === '/checkout/test-fulfill') {
+        const body = await request.json();
+        const email = body.email ? String(body.email).trim().toLowerCase() : '';
+        const firstName = body.firstName ? String(body.firstName).trim() : 'Customer';
+        const cartItems = Array.isArray(body.cartItems) ? body.cartItems : [];
+        const orderId = body.orderId || ('ORD-TEST-' + Date.now());
+
+        if (!email) {
+          return json({ error: 'Email is required' }, corsHeaders, 400);
+        }
+        if (!cartItems.length) {
+          return json({ error: 'Cart is empty' }, corsHeaders, 400);
+        }
+
+        // Prevent duplicate fulfillment
+        const fulfillmentKey = `fulfillment_test_${orderId}`;
+        const already = await env.TRANSACTIONS_KV.get(fulfillmentKey);
+        if (already) {
+          const prior = safeJsonParseObject(already, {});
+          return json({ success: true, alreadyFulfilled: true, orderId, emailSent: prior.emailSent !== false }, corsHeaders);
+        }
+
+        const products = await getProducts(env);
+        let selectedProducts;
+        try {
+          selectedProducts = resolveProductsFromCart(cartItems, products);
+        } catch (e) {
+          return json({ error: e.message }, corsHeaders, 400);
+        }
+
+        const customerProducts = selectedProducts.map(product => ({
+          id: product.id,
+          title: product.title,
+          description: product.description || '',
+          coverImage: product.coverImage || '',
+          price: Number(product.price || 0),
+          productFile: product.productFile || null,
+          file: product.file || null,
+          productFileBase64: product.productFileBase64 || null,
+          productFileName: product.productFileName || null
+        }));
+
+        const totalPrice = customerProducts.reduce((sum, p) => sum + Number(p.price || 0), 0);
+
+        // Create/update customer record
+        await upsertCustomer(env, {
+          firstName,
+          email,
+          products: customerProducts,
+          purchaseDate: new Date().toISOString(),
+          totalPrice,
+          orderId
+        });
+
+        // Update product stats
+        for (const product of selectedProducts) {
+          product.purchases = (product.purchases || 0) + 1;
+          product.revenue = Number(product.revenue || 0) + Number(product.price || 0);
+          if (product.status === 'limited-copies' && product.inventoryCount !== null) {
+            product.inventoryCount = Math.max(0, product.inventoryCount - 1);
+            if (product.inventoryCount === 0) {
+              product.status = 'sold-out';
+            }
+          }
+        }
+        await putProducts(env, products);
+
+        // Mark as fulfilled before sending email
+        await env.TRANSACTIONS_KV.put(
+          fulfillmentKey,
+          JSON.stringify({ at: new Date().toISOString(), email, emailSent: false }),
+          { expirationTtl: 60 * 60 * 24 * 365 }
+        );
+
+        // Send product delivery email
+        const emailResult = await sendProductDeliveryEmail(env, {
+          email,
+          firstName,
+          products: customerProducts,
+          sourceLabel: 'test-fulfillment',
+          totalPrice,
+          orderId
+        });
+
+        // Update fulfillment record with email status
+        await env.TRANSACTIONS_KV.put(
+          fulfillmentKey,
+          JSON.stringify({ at: new Date().toISOString(), email, emailSent: emailResult.success, emailId: emailResult.id || null }),
+          { expirationTtl: 60 * 60 * 24 * 365 }
+        );
+
+        // Send Discord webhook
+        await sendDiscordPurchaseNotification(env, {
+          customerName: firstName,
+          email,
+          products: customerProducts,
+          totalPrice,
+          sessionId: 'test-mode-' + orderId
+        });
+
+        return json({
+          success: true,
+          alreadyFulfilled: false,
+          orderId,
+          emailSent: emailResult.success,
+          emailError: emailResult.success ? null : (emailResult.error || 'Unknown email error')
+        }, corsHeaders);
       }
 
       if (method === 'POST' && path === '/stripe/webhook') {
@@ -780,12 +952,32 @@ export default {
           return json({ error: 'Invalid token' }, corsHeaders, 401);
         }
 
+        // Aggregate all customer entries for this email (each purchase is a separate entry)
         const customers = await getCustomers(env);
-        const customer = customers.find(item => item.email === email);
+        const matchingEntries = customers.filter(item => item.email === email);
+        
+        const allPurchases = [];
+        const allOrders = [];
+        
+        matchingEntries.forEach(entry => {
+          if (Array.isArray(entry.products)) {
+            entry.products.forEach(p => {
+              allPurchases.push({
+                ...p,
+                orderId: p.orderId || (entry.orders && entry.orders[0] ? entry.orders[0].orderId : 'N/A'),
+                purchaseDate: p.purchaseDate || entry.purchaseDate || entry.createdAt
+              });
+            });
+          }
+          if (Array.isArray(entry.orders)) {
+            entry.orders.forEach(o => allOrders.push(o));
+          }
+        });
+
         return json({
           email,
-          purchases: customer ? (customer.products || []) : [],
-          orders: customer ? (customer.orders || []) : []
+          purchases: allPurchases,
+          orders: allOrders
         }, corsHeaders);
       }
 
@@ -819,7 +1011,6 @@ async function getCustomers(env) {
 
 async function upsertCustomer(env, payload) {
   const customers = await getCustomers(env);
-  const existing = customers.find(c => c.email === payload.email);
   const now = new Date().toISOString();
 
   // Build the order record for this purchase
@@ -830,51 +1021,25 @@ async function upsertCustomer(env, payload) {
     purchaseDate: payload.purchaseDate || now
   };
 
-  if (existing) {
-    // Append new products to existing customer's products list
-    const existingProducts = Array.isArray(existing.products) ? existing.products : [];
-    const newProducts = Array.isArray(payload.products) ? payload.products : [];
-    const mergedProducts = existingProducts.concat(newProducts.map(p => ({
+  // Always add a new customer entry for every purchase (admin shows each purchase separately)
+  const customer = {
+    id: `cust_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    firstName: payload.firstName,
+    email: payload.email,
+    products: (payload.products || []).map(p => ({
       ...p,
       orderId: orderRecord.orderId,
       purchaseDate: orderRecord.purchaseDate
-    })));
-
-    // Append to orders history
-    const existingOrders = Array.isArray(existing.orders) ? existing.orders : [];
-    existingOrders.push(orderRecord);
-
-    const index = customers.findIndex(c => c.id === existing.id);
-    customers[index] = {
-      ...existing,
-      firstName: payload.firstName || existing.firstName,
-      products: mergedProducts,
-      orders: existingOrders,
-      totalPrice: Number(existing.totalPrice || 0) + Number(payload.totalPrice || 0),
-      updatedAt: now
-    };
-
-    await env.PRODUCTS_KV.put('customers_list', JSON.stringify(customers));
-    return customers[index];
-  } else {
-    const customer = {
-      id: `cust_${Date.now()}`,
-      firstName: payload.firstName,
-      email: payload.email,
-      products: (payload.products || []).map(p => ({
-        ...p,
-        orderId: orderRecord.orderId,
-        purchaseDate: orderRecord.purchaseDate
-      })),
-      orders: [orderRecord],
-      totalPrice: Number(payload.totalPrice || 0),
-      createdAt: now,
-      updatedAt: now
-    };
-    customers.push(customer);
-    await env.PRODUCTS_KV.put('customers_list', JSON.stringify(customers));
-    return customer;
-  }
+    })),
+    orders: [orderRecord],
+    totalPrice: Number(payload.totalPrice || 0),
+    purchaseDate: orderRecord.purchaseDate,
+    createdAt: now,
+    updatedAt: now
+  };
+  customers.push(customer);
+  await env.PRODUCTS_KV.put('customers_list', JSON.stringify(customers));
+  return customer;
 }
 
 function resolveProductsFromCart(cartItems, allProducts) {
@@ -1020,12 +1185,15 @@ async function resolveAttachmentForProduct(product) {
 }
 
 function buildDeliveryEmailHtml({ firstName, products, totalPrice, orderId, year }) {
-  const cardsHtml = products.map(product => `
+  const cardsHtml = products.map(product => {
+    // Only use coverImage in email if it's a proper URL (email clients don't support data URIs / base64)
+    const imgUrl = (product.coverImage && product.coverImage.startsWith('http')) ? product.coverImage : '';
+    return `
     <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom:12px;background:#ffffff;border-radius:8px;border:1px solid #c8c8c8;overflow:hidden">
       <tbody>
         <tr>
           <td style="padding:12px">
-            ${product.coverImage ? `<img src="${product.coverImage}" alt="${escapeHtml(product.title || 'Product image')}" width="100%" style="display:block;max-width:100%;border-radius:6px;border:none;outline:none;text-decoration:none;margin-bottom:10px" />` : ''}
+            ${imgUrl ? `<img src="${imgUrl}" alt="${escapeHtml(product.title || 'Product image')}" width="100%" style="display:block;max-width:100%;border-radius:6px;border:none;outline:none;text-decoration:none;margin-bottom:10px" />` : ''}
             <p style="margin:0;padding:0;font-size:18px;font-weight:700;color:#1b1b1b">${escapeHtml(product.title || 'Product')}</p>
             <p style="margin:8px 0 0 0;padding:0;font-size:14px;color:#565656;line-height:1.5">${escapeHtml(product.description || 'No description provided.')}</p>
             <p style="margin:12px 0 0 0;padding:0;font-size:16px;font-weight:700;color:#0066cc">\u20ac${Number(product.price || 0).toFixed(2)}</p>
@@ -1033,7 +1201,7 @@ function buildDeliveryEmailHtml({ firstName, products, totalPrice, orderId, year
         </tr>
       </tbody>
     </table>
-  `).join('');
+  `}).join('');
 
   const totalStr = Number(totalPrice || 0).toFixed(2);
 
@@ -1243,12 +1411,14 @@ async function fulfillCheckoutSession(env, sessionId, providedSession = null) {
   }));
 
   const totalPrice = customerProducts.reduce((sum, product) => sum + Number(product.price || 0), 0);
+  const fulfillOrderId = `ORD-${sessionId.substring(0, 16)}`;
   await upsertCustomer(env, {
     firstName,
     email,
     products: customerProducts,
     purchaseDate: new Date().toISOString(),
-    totalPrice
+    totalPrice,
+    orderId: fulfillOrderId
   });
 
   for (const product of selectedProducts) {
@@ -1278,7 +1448,7 @@ async function fulfillCheckoutSession(env, sessionId, providedSession = null) {
     products: customerProducts,
     sourceLabel: 'fulfillment',
     totalPrice: Number(totalPrice || 0),
-    orderId: `ORD-${sessionId.substring(0, 16)}`
+    orderId: fulfillOrderId
   });
 
   if (!emailResult.success) {
