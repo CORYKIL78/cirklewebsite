@@ -159,6 +159,7 @@
         <button class="nav-btn" onclick="switchTab('purchases', this)">🧾 Purchases</button>
         <button class="nav-btn" onclick="switchTab('blogs', this)">📝 Blogs</button>
         <button class="nav-btn" onclick="switchTab('marketing', this)">💼 Marketing</button>
+        <button class="nav-btn" onclick="switchTab('settings', this)">⚙️ Settings</button>
       </aside>
 
       <main class="main">
@@ -246,6 +247,39 @@
               <button class="btn btn-primary" onclick="openAddMarketingModal()">➕ Add Client</button>
             </div>
             <div class="list" id="marketingClientsList"></div>
+          </div>
+        </section>
+
+        <section id="tab-settings" class="panel">
+          <div class="card">
+            <h2 style="color:#ff6b6b">⚙️ Settings & Danger Zone</h2>
+            <p style="color:#ff9999;font-size:.9rem;margin-bottom:20px">Testing utilities for development. These actions cannot be undone.</p>
+            
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+              <div style="padding:16px;background:rgba(255,50,50,.08);border-radius:8px;border:1px solid rgba(255,100,100,.2)">
+                <h3 style="color:#ff6b6b;margin-top:0">Clear All Customers</h3>
+                <p style="color:#aaa;font-size:.85rem;margin:8px 0">Delete all customer records. Purchases log stays intact.</p>
+                <button class="btn btn-danger" onclick="confirmClearCustomers()" style="width:100%">🗑️ Clear Customers</button>
+              </div>
+
+              <div style="padding:16px;background:rgba(255,50,50,.08);border-radius:8px;border:1px solid rgba(255,100,100,.2)">
+                <h3 style="color:#ff6b6b;margin-top:0">Clear All Purchases</h3>
+                <p style="color:#aaa;font-size:.85rem;margin:8px 0">Delete all purchase transaction logs.</p>
+                <button class="btn btn-danger" onclick="confirmClearPurchases()" style="width:100%">🗑️ Clear Purchases</button>
+              </div>
+
+              <div style="padding:16px;background:rgba(255,50,50,.08);border-radius:8px;border:1px solid rgba(255,100,100,.2)">
+                <h3 style="color:#ff6b6b;margin-top:0">Clear All Analytics</h3>
+                <p style="color:#aaa;font-size:.85rem;margin:8px 0">Reset all analytics data (views, clicks, revenue).</p>
+                <button class="btn btn-danger" onclick="confirmClearAnalytics()" style="width:100%">🗑️ Clear Analytics</button>
+              </div>
+
+              <div style="padding:16px;background:rgba(255,50,50,.08);border-radius:8px;border:1px solid rgba(255,100,100,.2)">
+                <h3 style="color:#ff6b6b;margin-top:0">Reset All Data</h3>
+                <p style="color:#aaa;font-size:.85rem;margin:8px 0">Delete customers, purchases, AND analytics. Keep products.</p>
+                <button class="btn btn-danger" onclick="confirmResetAllTestData()" style="width:100%;background:#cc0000">🔥 Reset All Test Data</button>
+              </div>
+            </div>
           </div>
         </section>
       </main>
@@ -564,6 +598,7 @@
       if (tab === 'purchases') return loadPurchases();
       if (tab === 'blogs') return loadBlogs();
       if (tab === 'marketing') return loadMarketingClients();
+      if (tab === 'settings') return; // Settings tab has no loading function
     }
 
     // ===== PRODUCTS =====
@@ -1562,6 +1597,77 @@
         } catch (e) {
           toast('Error: ' + e.message, 'error');
           console.error('Delete client error:', e);
+        }
+      });
+    }
+
+    // ===== SETTINGS - CLEAR DATA =====
+    function confirmClearCustomers() {
+      showConfirm('Clear All Customers?', 'Delete all customer records (purchases log stays). Cannot undo!', async () => {
+        try {
+          const res = await fetch(`${API_URL}/admin/clear-customers`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to clear customers');
+          toast('All customers cleared!');
+          await loadAggregatedCustomers();
+        } catch (e) {
+          toast('Error: ' + e.message, 'error');
+        }
+      });
+    }
+
+    function confirmClearPurchases() {
+      showConfirm('Clear All Purchases?', 'Delete all purchase transaction logs. Cannot undo!', async () => {
+        try {
+          const res = await fetch(`${API_URL}/admin/clear-purchases`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to clear purchases');
+          toast('All purchases cleared!');
+          await loadPurchases();
+        } catch (e) {
+          toast('Error: ' + e.message, 'error');
+        }
+      });
+    }
+
+    function confirmClearAnalytics() {
+      showConfirm('Clear All Analytics?', 'Reset views, clicks, revenue for all products. Cannot undo!', async () => {
+        try {
+          const res = await fetch(`${API_URL}/admin/clear-analytics`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to clear analytics');
+          toast('All analytics cleared!');
+          await loadAnalytics();
+        } catch (e) {
+          toast('Error: ' + e.message, 'error');
+        }
+      });
+    }
+
+    function confirmResetAllTestData() {
+      showConfirm('RESET ALL TEST DATA?', 'Delete customers, purchases, AND analytics. Products stay. CANNOT UNDO!', async () => {
+        try {
+          const res = await fetch(`${API_URL}/admin/reset-test-data`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to reset test data');
+          toast('All test data reset!');
+          await loadAggregatedCustomers();
+          await loadPurchases();
+          await loadAnalytics();
+        } catch (e) {
+          toast('Error: ' + e.message, 'error');
         }
       });
     }

@@ -483,6 +483,48 @@ export default {
         return json({ success: true, message: 'Blog deleted', blog: deletedBlog }, corsHeaders);
       }
 
+      // ===== ADMIN UTILITIES - CLEAR TEST DATA =====
+      if (method === 'POST' && path === '/admin/clear-customers') {
+        await env.PRODUCTS_KV.put('customers_list', JSON.stringify([]));
+        return json({ success: true, message: 'All customers cleared' }, corsHeaders);
+      }
+
+      if (method === 'POST' && path === '/admin/clear-purchases') {
+        // Same as customers (each purchase is a customer entry)
+        await env.PRODUCTS_KV.put('customers_list', JSON.stringify([]));
+        return json({ success: true, message: 'All purchases cleared' }, corsHeaders);
+      }
+
+      if (method === 'POST' && path === '/admin/clear-analytics') {
+        const products = await getProducts(env);
+        const reset = products.map(p => ({
+          ...p,
+          views: 0,
+          clicks: 0,
+          purchases: 0,
+          revenue: 0,
+          downloads: 0
+        }));
+        await putProducts(env, reset);
+        return json({ success: true, message: 'All analytics cleared' }, corsHeaders);
+      }
+
+      if (method === 'POST' && path === '/admin/reset-test-data') {
+        // Clear customers, purchases, and analytics (but keep products)
+        await env.PRODUCTS_KV.put('customers_list', JSON.stringify([]));
+        const products = await getProducts(env);
+        const reset = products.map(p => ({
+          ...p,
+          views: 0,
+          clicks: 0,
+          purchases: 0,
+          revenue: 0,
+          downloads: 0
+        }));
+        await putProducts(env, reset);
+        return json({ success: true, message: 'All test data reset' }, corsHeaders);
+      }
+
       if (method === 'POST' && path === '/admin/seed-test-product') {
         const products = await getProducts(env);
         const existing = products.find(p => p.id === 'test_stripe_product' || p.title === 'Stripe Test Product');
