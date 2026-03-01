@@ -309,7 +309,10 @@
     sync(false).then(function (cache) {
       var featured = cache.products.filter(function(p) { return p.featured === true; });
       if (featured.length > 0) {
-        document.getElementById("featuredSection").style.display = "block";
+        var featuredSection = document.getElementById("featuredSection");
+        if (featuredSection) {
+          featuredSection.style.display = "block";
+        }
         renderGrid("featuredGrid", featured);
       }
     });
