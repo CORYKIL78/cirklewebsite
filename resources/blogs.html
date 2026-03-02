@@ -135,20 +135,27 @@
 
   (function () {
     var container = document.getElementById("blogContainer");
-    if (!container) return;
+    if (!container) {
+      console.error('Blog container not found');
+      return;
+    }
 
     container.innerHTML = '<div style="text-align:center;padding:60px 40px;color:#5a7a9a">Loading blogs...</div>';
 
     var apiUrl = (window.CirkleConfig && window.CirkleConfig.API_URL) || 'https://cirkle-products-api.marcusray.workers.dev';
+    console.log('Fetching blogs from:', apiUrl + '/blogs');
 
     fetch(apiUrl + '/blogs')
       .then(function (res) {
+        console.log('Blog fetch response status:', res.status);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
       })
       .then(function (blogs) {
+        console.log('Blogs received:', blogs);
         if (!Array.isArray(blogs) || blogs.length === 0) {
-          container.innerHTML = '<div style="text-align:center;padding:60px 40px"><p style="color:#5a7a9a;font-size:1.1rem;margin-bottom:8px">No blogs available</p><p style="color:#3a5070;font-size:.88rem">Check back soon for updates.</p></div>';
+          container.innerHTML = '<div style="text-align:center;padding:60px 40px"><p style="color:#5a7a9a;font-size:1.1rem;margin-bottom:8px">No blogs available</p><p style="color:#3a5070;font-size:.88rem">Go to <a href="../admin-products.html">Admin Portal</a> and seed test blogs.</p></div>';
+          console.log('No blogs found');
           return;
         }
 
@@ -169,8 +176,10 @@
         }).join('') + '</div>';
 
         container.innerHTML = html;
+        console.log('Blogs rendered successfully');
       })
       .catch(function (err) {
+        console.error('Error loading blogs:', err);
         container.innerHTML = '<div style="text-align:center;padding:60px 40px"><p style="color:#ff9fc8;font-size:1.1rem">Error loading blogs</p><p style="color:#3a5070;font-size:.88rem;margin-top:8px">' + err.message + '</p></div>';
       });
   })();
