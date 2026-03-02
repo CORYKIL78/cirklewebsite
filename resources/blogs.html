@@ -48,42 +48,55 @@
 
     fetch(apiUrl + '/blogs')
       .then(function (res) {
-        if (!res.ok) throw new Error('Failed to load blogs');
+        console.log('Fetch response status:', res.status);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
       })
       .then(function (blogs) {
-        console.log('Blogs received:', blogs, 'Count:', blogs ? blogs.length : 0);
-        if (!blogs || !blogs.length) {
-          console.log('No blogs to display');
+        console.log('✓ Blogs received:', blogs);
+        console.log('✓ Type:', typeof blogs, 'Is Array:', Array.isArray(blogs));
+        console.log('✓ Length:', blogs ? blogs.length : 'null/undefined');
+        
+        if (!Array.isArray(blogs) || blogs.length === 0) {
+          console.log('✗ No blogs to display');
           container.innerHTML = '<div class="content-card reveal" style="text-align:center;padding:60px 40px">' +
-            '<p style="font-size:1.2rem;color:#5a7a9a">No blogs yet.</p>' +
-            '<p style="font-size:.88rem;color:#3a5070;margin-top:8px">Check back later for new articles and devlogs.</p>' +
+            '<p style="font-size:1.2rem;color:#5a7a9a">No blogs available</p>' +
+            '<p style="font-size:.88rem;color:#3a5070;margin-top:8px">Check back soon for updates.</p>' +
           '</div>';
           return;
         }
 
-        console.log('Rendering ' + blogs.length + ' blogs');
-        container.innerHTML = blogs.map(function (b) {
-          var date = b.date ? new Date(b.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
-          var cat = b.category || "Devlog";
+        console.log('✓ Rendering ' + blogs.length + ' blog(s)');
+        
+        try {
+          var html = blogs.map(function (b, idx) {
+            console.log('  Rendering blog ' + (idx + 1) + ': ' + (b.title || 'Untitled'));
+            var date = b.date ? new Date(b.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
+            var cat = b.category || "Devlog";
 
-          /* Convert markdown-like line breaks to paragraphs */
-          var html = (b.content || "").split(/\n{2,}/).map(function (para) {
-            return '<p style="margin:0 0 14px;line-height:1.7;color:#8fa8c4;font-size:.95rem">' +
-              para.replace(/\n/g, '<br>') +
-            '</p>';
+            /* Convert markdown-like line breaks to paragraphs */
+            var phtml = (b.content || "").split(/\n{2,}/).map(function (para) {
+              return '<p style="margin:0 0 14px;line-height:1.7;color:#8fa8c4;font-size:.95rem">' +
+                (para || '').replace(/\n/g, '<br>') +
+              '</p>';
+            }).join("");
+
+            return '<article class="content-card reveal" style="margin-bottom:28px;padding:36px 40px">' +
+              '<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">' +
+                '<span style="background:#00b4ff20;color:#00b4ff;font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:50px;text-transform:uppercase;letter-spacing:.04em">' + escHtml(cat) + '</span>' +
+                '<span style="color:#3a5070;font-size:.82rem">' + escHtml(date) + '</span>' +
+              '</div>' +
+              '<h2 style="margin:0 0 16px;font-size:1.35rem;font-weight:700;color:#fff">' + escHtml(b.title || 'Untitled') + '</h2>' +
+              '<div>' + phtml + '</div>' +
+            '</article>';
           }).join("");
-
-          return '<article class="content-card reveal" style="margin-bottom:28px;padding:36px 40px">' +
-            '<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">' +
-              '<span style="background:#00b4ff20;color:#00b4ff;font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:50px;text-transform:uppercase;letter-spacing:.04em">' + cat + '</span>' +
-              '<span style="color:#3a5070;font-size:.82rem">' + date + '</span>' +
-            '</div>' +
-            '<h2 style="margin:0 0 16px;font-size:1.35rem;font-weight:700;color:#fff">' + escHtml(b.title) + '</h2>' +
-            '<div>' + html + '</div>' +
-          '</article>';
-        }).join("");
-        console.log('HTML rendered successfully');
+          
+          container.innerHTML = html;
+          console.log('✓ HTML rendered successfully');
+        } catch (renderErr) {
+          console.error('✗ Rendering error:', renderErr);
+          throw renderErr;
+        }
       })
       .catch(function (err) {
         console.error('Blog fetch error:', err);
