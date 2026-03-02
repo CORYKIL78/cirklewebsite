@@ -6,6 +6,7 @@
 
   var CACHE_KEY = "cirkle_products_v2";
   var API_URL = "https://cirkle-products-api.marcusray.workers.dev";
+  var cachedData = { products: [], lastSyncedAt: null }; // Module-level cache
 
   function normalize(p) {
     var amount = parseFloat(p.price);
@@ -36,13 +37,14 @@
   }
 
   function getCache() {
-    // Don't use localStorage for products - fetch fresh from API
-    return { products: [], lastSyncedAt: null };
+    // Return the module-level cache
+    return cachedData;
   }
 
   function setCache(products) {
-    // Don't cache to localStorage - avoid quota limits for unlimited products
-    return { products: products, lastSyncedAt: new Date().toISOString() };
+    // Store in module-level cache
+    cachedData = { products: products, lastSyncedAt: new Date().toISOString() };
+    return cachedData;
   }
 
   async function sync(force) {
