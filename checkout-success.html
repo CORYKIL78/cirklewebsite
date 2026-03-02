@@ -68,28 +68,9 @@
             const orderId = sessionStorage.getItem('cirkle_order_id') || '';
             const orderTotal = sessionStorage.getItem('cirkle_order_total') || '0.00';
             const orderEmail = sessionStorage.getItem('cirkle_order_email') || '';
-            const orderMethod = sessionStorage.getItem('cirkle_order_method') || '';
             const orderName = sessionStorage.getItem('cirkle_order_name') || '';
 
-            // Test mode: no session_id, but has sessionStorage data
-            if (!sessionId && orderId) {
-                const emailWasSent = sessionStorage.getItem('cirkle_order_email_sent') === 'true';
-                if (emailWasSent) {
-                    document.getElementById('emailStatusText').textContent = 'Order fulfilled! Your product email has been sent to ' + orderEmail + '.';
-                } else {
-                    document.getElementById('emailStatusText').textContent = 'Order fulfilled via test mode. Check your email for product delivery.';
-                }
-                document.getElementById('orderDetails').innerHTML =
-                    '<div class="detail-row"><span class="detail-label">Order ID</span><span class="detail-value">' + orderId + '</span></div>' +
-                    '<div class="detail-row"><span class="detail-label">Name</span><span class="detail-value">' + (orderName || 'Customer') + '</span></div>' +
-                    '<div class="detail-row"><span class="detail-label">Email</span><span class="detail-value">' + orderEmail + '</span></div>' +
-                    '<div class="detail-row"><span class="detail-label">Total Amount</span><span class="detail-value">\u20ac' + orderTotal + '</span></div>' +
-                    '<div class="detail-row"><span class="detail-label">Method</span><span class="detail-value">' + (orderMethod === 'test' ? 'Test Mode' : 'Stripe') + '</span></div>' +
-                    '<div class="detail-row"><span class="detail-label">Status</span><span class="detail-value" style="color:#4ade80">✓ Confirmed & Fulfilled</span></div>';
-                return;
-            }
-
-            // No session_id and no test data
+            // Stripe payment: requires session_id from redirect
             if (!sessionId) {
                 document.getElementById('orderDetails').innerHTML = '<p style="color: #ff9bbf;">Order details not found. Please check your email for confirmation.</p>';
                 return;
