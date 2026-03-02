@@ -61,38 +61,38 @@
   function parseMarkdown(text) {
     if (!text) return '';
     
-    // Step 1: Unescape HTML entities if they exist (for content that's already been escaped)
+    // Get plain text (extract text from any HTML if it exists)
     var temp = document.createElement('div');
     temp.innerHTML = text;
-    var raw = temp.textContent || text;
+    var plaintext = temp.textContent || temp.innerText || '';
     
-    // Step 2: Now escape the raw text to prevent XSS
-    var div = document.createElement('div');
-    div.textContent = raw;
-    var safe = div.innerHTML;
+    // Escape the plain text to prevent XSS
+    var escaped = document.createElement('div');
+    escaped.textContent = plaintext;
+    var safe = escaped.innerHTML;
     
-    // Step 3: Unescape newlines that got encoded
+    // Fix encoded newlines
     safe = safe.replace(/&#10;/g, '\n');
+    safe = safe.replace(/&#x0A;/g, '\n');
+    safe = safe.replace(/&#x0a;/g, '\n');
     
-    // Step 4: Apply markdown formatting to already-safe text
-    // Headers: ### text -> <h3>text</h3>, ## text -> <h2>text</h2>
-    safe = safe.replace(/^### (.+)$/gm, '<h3>$1</h3>');
-    safe = safe.replace(/^## (.+)$/gm, '<h2>$1</h2>');
-    
-    // Bold: **text** -> <strong>text</strong> (must be before italic)
-    safe = safe.replace(/\*\*([^\*]+)\*\*/g, '<strong>$1</strong>');
-    
-    // Italic: *text* -> <em>text</em>
-    safe = safe.replace(/\*([^\*]+)\*/g, '<em>$1</em>');
-    
-    // Line breaks: double newline = paragraph break, single newline = line break
-    safe = safe.replace(/\n\n+/g, '</p><p>');
-    safe = safe.replace(/\n/g, '<br>');
-    
-    // Wrap in paragraphs if not already
-    if (!safe.startsWith('<p>') && !safe.startsWith('<h')) {
-      safe = '<p>' + safe + '</p>';
-    }
+    // Apply markdown formatting to line-by-line content
+    var lines = safe.split('\n');
+    safe = lines.map(function(line) {
+      // Bold: **text** -> <strong>text</strong>
+      line = line.replace(/\*\*([^\*]+)\*\*/g, '<strong>$1</strong>');
+      // Italic: *text* -> <em>text</em>  
+      line = line.replace(/\*([^\*]+)\*/g, '<em>$1</em>');
+      // Headers: ### text, ## text
+      if (line.match(/^### /)) {
+        line = '<h3>' + line.replace(/^### /, '') + '</h3>';
+      } else if (line.match(/^## /)) {
+        line = '<h2>' + line.replace(/^## /, '') + '</h2>';
+      } else if (line.trim()) {
+        line = '<p>' + line + '</p>';
+      }
+      return line;
+    }).join('');
     
     return safe;
   }
@@ -109,10 +109,16 @@
     var date = blog.date ? new Date(blog.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
     var cat = blog.category || "Blog";
     
+    console.log('Opening blog:', blog.title);
+    console.log('Raw content:', blog.content);
+    
+    var parsed = parseMarkdown(blog.content || '');
+    console.log('Parsed content:', parsed);
+    
     document.getElementById('modalCategory').textContent = cat;
     document.getElementById('modalDate').textContent = date;
     document.getElementById('modalTitle').textContent = blog.title || 'Untitled';
-    document.getElementById('modalBody').innerHTML = parseMarkdown(blog.content || '');
+    document.getElementById('modalBody').innerHTML = parsed;
     document.getElementById('blogModal').classList.add('open');
   }
 
