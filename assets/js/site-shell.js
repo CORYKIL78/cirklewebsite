@@ -230,6 +230,11 @@
     window.addEventListener("storage", function (event) {
       if (event.key === "cirkle_cart") renderCartPreview();
     });
+
+    // Listen for cart updates from product-sync.js (same-tab updates)
+    window.addEventListener("cartUpdated", function (event) {
+      renderCartPreview();
+    });
   }
 
   /* --- Scroll reveal --- */

@@ -257,6 +257,9 @@
           });
           localStorage.setItem("cirkle_cart", JSON.stringify(cart));
           
+          // Dispatch custom event for current-tab updates (storage event only fires on other tabs)
+          window.dispatchEvent(new CustomEvent('cartUpdated', { detail: { cart: cart } }));
+          
           // Trigger parcel animation and basket popup
           triggerParcelAnimation(btn, product);
           showBasketPopup(product);
@@ -317,11 +320,15 @@
     setCache: setCache,
     renderGrid: renderGrid,
     showProductDetail: function(productId) {
-      productId = decodeURIComponent(productId);
-      var cache = getCache();
-      var product = cache.products.find(function(p) { return String(p.id) === String(productId); });
-      if (!product) return;
-      track(product.id, "click");
+      try {
+        productId = decodeURIComponent(productId);
+        var cache = getCache();
+        var product = cache.products.find(function(p) { return String(p.id) === String(productId); });
+        if (!product) {
+          console.error('[showProductDetail] Product not found:', productId);
+          return;
+        }
+        track(product.id, "click");
       
       // Update URL to reflect product view
       if (window.history && window.history.replaceState) {
@@ -389,6 +396,9 @@
       }
       
       modal.classList.add('show');
+      } catch (e) {
+        console.error('[showProductDetail] Error displaying product:', e);
+      }
     }
   };
 
@@ -501,6 +511,9 @@
           checkoutUrl: product.checkoutUrl || ""
         });
         localStorage.setItem("cirkle_cart", JSON.stringify(cart));
+        
+        // Dispatch custom event for current-tab updates (storage event only fires on other tabs)
+        window.dispatchEvent(new CustomEvent('cartUpdated', { detail: { cart: cart } }));
         
         // Trigger parcel animation and basket popup
         triggerParcelAnimation(this, product);
