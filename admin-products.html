@@ -357,7 +357,14 @@
         </div>
         
         <div class="form-group"><label>Product Banner Images</label>
-          <div id="eBannerList" style="margin-top:12px;margin-bottom:12px"></div>
+          <div style="margin-bottom:12px">
+            <div style="font-size:.85rem;color:#9ab9db;margin-bottom:8px;font-weight:600">Current Images:</div>
+            <div id="eExistingBannerList" style="margin-bottom:12px"></div>
+          </div>
+          <div style="margin-bottom:12px">
+            <div style="font-size:.85rem;color:#9ab9db;margin-bottom:8px;font-weight:600">Add More Images:</div>
+            <div id="eBannerList" style="margin-bottom:12px"></div>
+          </div>
           <div class="file-upload-area" id="eBannerDropZone" onclick="clickEditBannerUpload()" ondrop="handleEditBannerDrop(event)" ondragover="event.preventDefault(); this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')">
             <div style="color:#9ab9db"><strong>+ Click to add more or drag & drop</strong></div>
             <input type="file" id="eBannerFileInput" multiple accept="image/*" style="display:none" onchange="handleEditBannerSelect()" />
@@ -365,7 +372,14 @@
         </div>
 
         <div class="form-group"><label>Product Files</label>
-          <div id="eFilesList" style="margin-top:12px;margin-bottom:12px"></div>
+          <div style="margin-bottom:12px">
+            <div style="font-size:.85rem;color:#9ab9db;margin-bottom:8px;font-weight:600">Current Files:</div>
+            <div id="eExistingFilesList" style="margin-bottom:12px"></div>
+          </div>
+          <div style="margin-bottom:12px">
+            <div style="font-size:.85rem;color:#9ab9db;margin-bottom:8px;font-weight:600">Add More Files:</div>
+            <div id="eFilesList" style="margin-bottom:12px"></div>
+          </div>
           <div class="file-upload-area" id="eFilesDropZone" onclick="clickEditFilesUpload()" ondrop="handleEditFilesDrop(event)" ondragover="event.preventDefault(); this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')">
             <div style="color:#9ab9db"><strong>+ Click to add more or drag & drop</strong></div>
             <input type="file" id="eFilesFileInput" multiple style="display:none" onchange="handleEditFilesSelect()" />
@@ -495,6 +509,10 @@
     let tempFiles = [];
     let editTempBanners = [];
     let editTempFiles = [];
+    let editExistingBanners = [];
+    let editExistingFiles = [];
+    let editRemovedBanners = [];
+    let editRemovedFiles = [];
     const loadedTabs = new Set();
 
     function showLoading() {
@@ -848,6 +866,8 @@
       editingProductId = id;
       editTempBanners = [];
       editTempFiles = [];
+      editRemovedBanners = [];
+      editRemovedFiles = [];
 
       document.getElementById('ePTitle').value = product.title || '';
       document.getElementById('ePDescription').value = product.description || '';
@@ -861,6 +881,8 @@
       }
 
       updateEditPublishStatus();
+      displayExistingBanners(product);
+      displayExistingFiles(product);
       updateEditBannerList();
       updateEditFilesList();
       document.getElementById('editProductModal').classList.add('open');
@@ -871,6 +893,10 @@
       editingProductId = null;
       editTempBanners = [];
       editTempFiles = [];
+      editRemovedBanners = [];
+      editRemovedFiles = [];
+      editExistingBanners = [];
+      editExistingFiles = [];
     }
 
     function updateEditPublishStatus() {
@@ -918,6 +944,61 @@
     function removeEditBanner(idx) {
       editTempBanners.splice(idx, 1);
       updateEditBannerList();
+    }
+
+    function displayExistingBanners(product) {
+      const list = document.getElementById('eExistingBannerList');
+      if (!product.productImages || product.productImages.length === 0) {
+        list.innerHTML = '<div style="color:#7ea0c3;font-size:.9rem">No existing images. Add new ones below.</div>';
+        editExistingBanners = [];
+        return;
+      }
+      
+      editExistingBanners = product.productImages || [];
+      list.innerHTML = editExistingBanners.map((img, i) => `
+        <div class="file-item" style="position:relative">
+          <div style="display:flex;align-items:center;gap:8px;flex:1">
+            <img src="${img}" alt="Preview" style="width:40px;height:40px;border-radius:6px;object-fit:cover;background:rgba(0,180,255,.1)" />
+            <span class="file-item-name">📷 Image ${i + 1}</span>
+          </div>
+          <button type="button" class="btn-remove-file" onclick="removeExistingBanner(${i})">Remove</button>
+        </div>
+      `).join('');
+    }
+
+    function removeExistingBanner(idx) {
+      editRemovedBanners.push(editExistingBanners[idx]);
+      editExistingBanners.splice(idx, 1);
+      displayExistingBanners({ productImages: editExistingBanners });
+    }
+
+    function displayExistingFiles(product) {
+      const list = document.getElementById('eExistingFilesList');
+      if (!product.productFiles || product.productFiles.length === 0) {
+        list.innerHTML = '<div style="color:#7ea0c3;font-size:.9rem">No existing files. Add new ones below.</div>';
+        editExistingFiles = [];
+        return;
+      }
+      
+      editExistingFiles = product.productFiles || [];
+      list.innerHTML = editExistingFiles.map((file, i) => `
+        <div class="file-item">
+          <div style="display:flex;align-items:center;gap:8px;flex:1">
+            <span style="font-size:1.2rem">📁</span>
+            <div style="flex:1">
+              <div class="file-item-name">${file.name || file}</div>
+              <div style="font-size:.75rem;color:#7ea0c3">${file.size || 'Unknown size'}</div>
+            </div>
+          </div>
+          <button type="button" class="btn-remove-file" onclick="removeExistingFile(${i})">Remove</button>
+        </div>
+      `).join('');
+    }
+
+    function removeExistingFile(idx) {
+      editRemovedFiles.push(editExistingFiles[idx]);
+      editExistingFiles.splice(idx, 1);
+      displayExistingFiles({ productFiles: editExistingFiles });
     }
 
     function handleEditFilesDrop(e) {
@@ -992,13 +1073,13 @@
       };
 
       try {
-        // Convert all banners and files to base64
-        const banners = editTempBanners.length > 0 ? await Promise.all(editTempBanners.map(fileToBase64)) : [];
-        const productFiles = editTempFiles.length > 0 ? await Promise.all(editTempFiles.map(fileToBase64)) : [];
+        // Convert all new banners and files to base64
+        const newBanners = editTempBanners.length > 0 ? await Promise.all(editTempBanners.map(fileToBase64)) : [];
+        const newFiles = editTempFiles.length > 0 ? await Promise.all(editTempFiles.map(fileToBase64)) : [];
 
-        // Use first banner as coverImage if provided, otherwise keep existing (store full data URI)
-        const coverImage = banners.length > 0 ? banners[0].dataUri : undefined;
-        const productFile = productFiles.length > 0 ? productFiles[0] : undefined;
+        // Combine existing images (that weren't removed) with new ones
+        const productImages = [...editExistingBanners, ...newBanners.map(b => b.dataUri)];
+        const productFiles = [...editExistingFiles, ...newFiles.map(f => ({name: f.fileName, dataUri: f.dataUri}))];
 
         const payload = { 
           title, 
@@ -1008,12 +1089,19 @@
           status, 
           outOfStock, 
           inventoryCount: copies, 
-          currency: 'EUR'
+          currency: 'EUR',
+          productImages: productImages.length > 0 ? productImages : undefined,
+          productFiles: productFiles.length > 0 ? productFiles : undefined
         };
 
-        // Only include coverImage and productFile if they were updated
-        if (coverImage !== undefined) payload.coverImage = coverImage;
-        if (productFile !== undefined) payload.productFile = productFile;
+        // For backwards compatibility, also set coverImage to first image
+        if (productImages.length > 0) {
+          payload.coverImage = productImages[0];
+          payload.image = productImages[0];
+        }
+        if (productFiles.length > 0 && typeof productFiles[0] === 'object') {
+          payload.productFile = productFiles[0].dataUri;
+        }
 
         const res = await fetch(`${API_URL}/products/${editingProductId}`, {
           method: 'PUT',

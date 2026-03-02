@@ -1,15 +1,27 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Blog - Cirkle Development</title>
-  <link rel="shortcut icon" href="../assets/images/tlogo.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/style.css" />
-  <link rel="stylesheet" href="../assets/css/theme-green.css" />
-</head>
+  <style>
+    .blog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; margin-top: 20px; }
+    .blog-card { background: linear-gradient(180deg, rgba(10,22,45,.92), rgba(7,14,29,.95)); border: 1px solid rgba(255,255,255,.09); border-radius: 14px; padding: 24px; cursor: pointer; transition: all .3s; display: flex; flex-direction: column; }
+    .blog-card:hover { border-color: rgba(0,130,255,.3); transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,130,255,.15); }
+    .blog-card-category { display: inline-block; background: #00b4ff20; color: #00b4ff; font-size: .68rem; font-weight: 700; padding: 4px 10px; border-radius: 50px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 12px; width: fit-content; }
+    .blog-card-date { color: #3a5070; font-size: .78rem; margin-bottom: 12px; }
+    .blog-card-title { color: #fff; font-size: 1.15rem; font-weight: 700; margin-bottom: 12px; line-height: 1.4; }
+    .blog-card-excerpt { color: #8fa8c4; font-size: .9rem; line-height: 1.6; margin-bottom: 16px; flex-grow: 1; }
+    .blog-card-read-more { color: #00d4ff; font-size: .85rem; font-weight: 600; }
+    
+    .blog-modal { display: none; position: fixed; inset: 0; background: rgba(5,13,26,.95); backdrop-filter: blur(8px); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+    .blog-modal.open { display: flex; }
+    .blog-modal-content { background: linear-gradient(180deg, rgba(10,22,45,.98), rgba(7,14,29,.96)); border: 1px solid rgba(255,255,255,.1); border-radius: 16px; padding: 40px; max-width: 700px; width: 100%; max-height: 80vh; overflow-y: auto; box-shadow: 0 40px 100px rgba(0,0,0,.6); position: relative; }
+    .blog-modal-close { position: absolute; top: 20px; right: 20px; width: 32px; height: 32px; background: none; border: none; color: #9ab9db; font-size: 24px; cursor: pointer; transition: .2s; }
+    .blog-modal-close:hover { color: #fff; transform: rotate(90deg); }
+    .blog-modal-category { display: inline-block; background: #00b4ff20; color: #00b4ff; font-size: .72rem; font-weight: 700; padding: 4px 10px; border-radius: 50px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 16px; }
+    .blog-modal-date { color: #3a5070; font-size: .9rem; margin-bottom: 20px; }
+    .blog-modal-title { color: #fff; font-size: 1.6rem; font-weight: 700; margin-bottom: 20px; }
+    .blog-modal-body { color: #8fa8c4; line-height: 1.8; font-size: .95rem; }
+    .blog-modal-body p { margin-bottom: 16px; }
+    .blog-modal-body strong { color: #fff; font-weight: 700; }
+    .blog-modal-body em { color: #a8d4ff; }
+    .blog-modal-body h3 { color: #fff; margin-top: 24px; margin-bottom: 12px; font-size: 1.1rem; font-weight: 700; }
+  </style>
 <body>
   <div class="bg-glow" aria-hidden="true"><div class="orb"></div><div class="orb"></div><div class="orb"></div></div>
   <div id="site-header"></div>
@@ -24,97 +36,144 @@
     </section>
 
     <section class="content-section" style="position:relative;z-index:1">
-      <div class="container" style="width:100%;max-width:900px;margin:0 auto;padding:0 24px">
+      <div class="container" style="width:100%;max-width:1000px;margin:0 auto;padding:0 24px">
         <div id="blogContainer" style="width:100%;display:block;position:relative;z-index:1"></div>
       </div>
     </section>
   </main>
 
+  <div id="blogModal" class="blog-modal">
+    <div class="blog-modal-content">
+      <button class="blog-modal-close" onclick="closeBlogModal()">✕</button>
+      <div id="modalCategory" class="blog-modal-category"></div>
+      <div id="modalDate" class="blog-modal-date"></div>
+      <h1 id="modalTitle" class="blog-modal-title"></h1>
+      <div id="modalBody" class="blog-modal-body"></div>
+    </div>
+  </div>
+
   <div id="site-footer"></div>
   <script src="../assets/js/config-store.js"></script>
   <script src="../assets/js/site-shell.js"></script>
   <script>
+  window.allBlogs = [];
+  
+  function parseMarkdown(text) {
+    if (!text) return '';
+    var html = text;
+    
+    // Parse markdown BEFORE escaping HTML
+    // Headers: ### text -> <h3>text</h3>, ## text -> <h2>text</h2>
+    html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+    html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+    
+    // Bold: **text** -> <strong>text</strong> (must be before italic)
+    html = html.replace(/\*\*([^\*]+)\*\*/g, '<strong>$1</strong>');
+    
+    // Italic: *text* -> <em>text</em> (careful not to match ** we just processed)
+    html = html.replace(/\*([^\*]+)\*/g, '<em>$1</em>');
+    
+    // Escape remaining HTML entities NOT in our custom tags
+    var temp = document.createElement('div');
+    temp.innerHTML = html;
+    var safe = temp.innerHTML;
+    
+    // Re-apply our formatted content
+    safe = safe.replace(/&lt;strong&gt;/g, '<strong>');
+    safe = safe.replace(/&lt;\/strong&gt;/g, '</strong>');
+    safe = safe.replace(/&lt;em&gt;/g, '<em>');
+    safe = safe.replace(/&lt;\/em&gt;/g, '</em>');
+    safe = safe.replace(/&lt;h3&gt;/g, '<h3>');
+    safe = safe.replace(/&lt;\/h3&gt;/g, '</h3>');
+    safe = safe.replace(/&lt;h2&gt;/g, '<h2>');
+    safe = safe.replace(/&lt;\/h2&gt;/g, '</h2>');
+    
+    // Line breaks: \n -> <br>
+    safe = safe.replace(/\n\n/g, '</p><p>');
+    safe = safe.replace(/\n/g, '<br>');
+    
+    // Wrap in paragraphs if not already
+    if (!safe.startsWith('<')) safe = '<p>' + safe + '</p>';
+    if (safe.includes('<br>') && !safe.startsWith('<p>')) safe = '<p>' + safe + '</p>';
+    
+    return safe;
+  }
+
+  function escHtml(s) {
+    var d = document.createElement("div");
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  function openBlogModal(blogIdx) {
+    var blog = window.allBlogs[blogIdx];
+    if (!blog) return;
+    var date = blog.date ? new Date(blog.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
+    var cat = blog.category || "Blog";
+    
+    document.getElementById('modalCategory').textContent = cat;
+    document.getElementById('modalDate').textContent = date;
+    document.getElementById('modalTitle').textContent = blog.title || 'Untitled';
+    document.getElementById('modalBody').innerHTML = parseMarkdown(blog.content || '');
+    document.getElementById('blogModal').classList.add('open');
+  }
+
+  function closeBlogModal() {
+    document.getElementById('blogModal').classList.remove('open');
+  }
+
+  document.getElementById('blogModal').addEventListener('click', function(e) {
+    if (e.target === this) closeBlogModal();
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      var modal = document.getElementById('blogModal');
+      if (modal && modal.classList.contains('open')) {
+        closeBlogModal();
+      }
+    }
+  });
+
   (function () {
     var container = document.getElementById("blogContainer");
     if (!container) return;
 
-    // Show loading state
-    container.innerHTML = '<div class="content-card reveal" style="text-align:center;padding:60px 40px">' +
-      '<p style="font-size:1.1rem;color:#5a7a9a">Loading blogs...</p>' +
-    '</div>';
+    container.innerHTML = '<div style="text-align:center;padding:60px 40px;color:#5a7a9a">Loading blogs...</div>';
 
-    // Determine API URL from config-store or fallback
     var apiUrl = (window.CirkleConfig && window.CirkleConfig.API_URL) || 'https://cirkle-products-api.marcusray.workers.dev';
 
     fetch(apiUrl + '/blogs')
       .then(function (res) {
-        console.log('Fetch response status:', res.status);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
       })
       .then(function (blogs) {
-        console.log('✓ Blogs received:', blogs);
-        console.log('✓ Type:', typeof blogs, 'Is Array:', Array.isArray(blogs));
-        console.log('✓ Length:', blogs ? blogs.length : 'null/undefined');
-        
         if (!Array.isArray(blogs) || blogs.length === 0) {
-          console.log('✗ No blogs to display');
-          container.innerHTML = '<div class="content-card reveal" style="text-align:center;padding:60px 40px">' +
-            '<p style="font-size:1.2rem;color:#5a7a9a">No blogs available</p>' +
-            '<p style="font-size:.88rem;color:#3a5070;margin-top:8px">Check back soon for updates.</p>' +
-          '</div>';
+          container.innerHTML = '<div style="text-align:center;padding:60px 40px"><p style="color:#5a7a9a;font-size:1.1rem;margin-bottom:8px">No blogs available</p><p style="color:#3a5070;font-size:.88rem">Check back soon for updates.</p></div>';
           return;
         }
 
-        console.log('✓ Rendering ' + blogs.length + ' blog(s)');
-        
-        try {
-          var html = blogs.map(function (b, idx) {
-            console.log('  Rendering blog ' + (idx + 1) + ': ' + (b.title || 'Untitled'));
-            var date = b.date ? new Date(b.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
-            var cat = b.category || "Devlog";
+        window.allBlogs = blogs;
+        var html = '<div class="blog-grid">' + blogs.map(function (b, idx) {
+          var date = b.date ? new Date(b.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
+          var cat = b.category || "Blog";
+          var excerpt = (b.content || '').substring(0, 120).replace(/\n/g, ' ');
+          if (b.content && b.content.length > 120) excerpt += '...';
 
-            /* Convert markdown-like line breaks to paragraphs */
-            var phtml = (b.content || "").split(/\n{2,}/).map(function (para) {
-              return '<p style="margin:0 0 14px;line-height:1.7;color:#8fa8c4;font-size:.95rem">' +
-                (para || '').replace(/\n/g, '<br>') +
-              '</p>';
-            }).join("");
+          return '<div class="blog-card" onclick="openBlogModal(' + idx + ')">' +
+            '<div class="blog-card-category">' + escHtml(cat) + '</div>' +
+            '<div class="blog-card-date">' + escHtml(date) + '</div>' +
+            '<h3 class="blog-card-title">' + escHtml(b.title || 'Untitled') + '</h3>' +
+            '<p class="blog-card-excerpt">' + escHtml(excerpt) + '</p>' +
+            '<div class="blog-card-read-more">Read More →</div>' +
+          '</div>';
+        }).join('') + '</div>';
 
-            return '<article style="background:linear-gradient(180deg,rgba(10,22,45,.92),rgba(7,14,29,.95));border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:36px 40px;margin-bottom:28px;display:block;visibility:visible;opacity:1">' +
-              '<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap">' +
-                '<span style="background:#00b4ff20;color:#00b4ff;font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:50px;text-transform:uppercase;letter-spacing:.04em">' + escHtml(cat) + '</span>' +
-                '<span style="color:#3a5070;font-size:.82rem">' + escHtml(date) + '</span>' +
-              '</div>' +
-              '<h2 style="margin:0 0 16px;font-size:1.35rem;font-weight:700;color:#fff;cursor:pointer" onmouseover="this.style.color=\'#00d4ff\'" onmouseout="this.style.color=\'#fff\'">' + escHtml(b.title || 'Untitled') + '</h2>' +
-              '<div style="color:#8fa8c4">' + phtml + '</div>' +
-            '</article>';
-          }).join("");
-          
-          var finalHtml = '<div style="margin-bottom:20px;padding:16px;background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.3);border-radius:10px;color:#00d4ff;font-weight:600;font-size:.9rem">✓ Showing ' + blogs.length + ' blog post(s) <span style="font-size:.8rem;color:#7ea0c3">(click titles to read)</span></div>' + html;
-          container.innerHTML = finalHtml;
-          console.log('✓ HTML inserted into DOM');
-          console.log('✓ Container children:', container.children.length);
-        } catch (renderErr) {
-          console.error('✗ Rendering error:', renderErr);
-          throw renderErr;
-        }
+        container.innerHTML = html;
       })
       .catch(function (err) {
-        console.error('Blog fetch error:', err);
-        container.innerHTML = '<div class="content-card reveal" style="text-align:center;padding:60px 40px">' +
-          '<p style="font-size:1.2rem;color:#ff9fc8">Error loading blogs</p>' +
-          '<p style="font-size:.88rem;color:#3a5070;margin-top:8px">' + err.message + '</p>' +
-          '<p style="font-size:.76rem;color:#2a3a50;margin-top:12px">Check browser console for details.</p>' +
-        '</div>';
+        container.innerHTML = '<div style="text-align:center;padding:60px 40px"><p style="color:#ff9fc8;font-size:1.1rem">Error loading blogs</p><p style="color:#3a5070;font-size:.88rem;margin-top:8px">' + err.message + '</p></div>';
       });
-
-    function escHtml(s) {
-      var d = document.createElement("div");
-      d.textContent = s;
-      return d.innerHTML;
-    }
   })();
   </script>
-</body>
-</html>
