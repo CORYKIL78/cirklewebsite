@@ -682,7 +682,7 @@ export default {
           cancel_url: `${env.SHOP_URL || 'https://shop.cirkledevelopment.co.uk'}/checkout`,
           customer_email: email,
           metadata: {
-            cartItems: JSON.stringify(cartItems),
+            cartItems: JSON.stringify(cartItems.map(item => ({ id: item.id, title: item.title, price: item.price }))),
             email,
             firstName
           }

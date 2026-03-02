@@ -36,37 +36,26 @@
   }
 
   function getCache() {
-    try {
-      var c = JSON.parse(localStorage.getItem(CACHE_KEY));
-      if (c && Array.isArray(c.products)) return c;
-    } catch (e) {}
+    // Don't use localStorage for products - fetch fresh from API
     return { products: [], lastSyncedAt: null };
   }
 
   function setCache(products) {
-    var payload = { products: products, lastSyncedAt: new Date().toISOString() };
-    localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
-    return payload;
+    // Don't cache to localStorage - avoid quota limits for unlimited products
+    return { products: products, lastSyncedAt: new Date().toISOString() };
   }
 
   async function sync(force) {
-    var cache = getCache();
-    var mins = 2;
-    var age = cache.lastSyncedAt ? (Date.now() - new Date(cache.lastSyncedAt).getTime()) / 60000 : Infinity;
-
-    if (!force && cache.products.length > 0 && age < mins) return cache;
-
     try {
       var res = await fetch(API_URL + "/products", { cache: "no-store" });
       if (!res.ok) throw new Error("Products API returned " + res.status);
       var json = await res.json();
       var rows = Array.isArray(json) ? json : (json.products || json.data || []);
       var normalized = rows.map(normalize).filter(function (p) { return p.id; });
-      console.log("Products loaded:", normalized.length, normalized);
+      console.log("Products loaded:", normalized.length);
       return setCache(normalized);
     } catch (e) {
-      console.warn("Products sync failed, using cache:", e.message);
-      if (cache.products.length) return cache;
+      console.warn("Products sync failed:", e.message);
       return { products: [], lastSyncedAt: null };
     }
   }

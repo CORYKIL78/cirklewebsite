@@ -336,6 +336,14 @@
         const firstName = document.getElementById('firstName').value.trim() || 'Customer';
         const newOrderId = generateOrderId();
         
+        // Create minimal cart for Stripe (no images/metadata)
+        const minimalCart = cart.map(item => ({
+          id: item.id,
+          title: item.title,
+          price: item.price,
+          rawPrice: item.rawPrice || 0
+        }));
+        
         // Stripe checkout
         const res = await fetch(`${API_URL}/checkout`, {
           method: 'POST',
@@ -343,7 +351,7 @@
           body: JSON.stringify({
             firstName,
             email: verifiedEmail,
-            cartItems: cart,
+            cartItems: minimalCart,
             verificationToken: verifiedToken,
             orderId: newOrderId
           })
