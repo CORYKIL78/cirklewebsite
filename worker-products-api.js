@@ -777,10 +777,12 @@ export default {
         }));
 
         // Calculate discount if coupon exists
+        let discountCents = 0;
+        let originalSubtotalCents = lineItems.reduce((sum, item) => sum + item.price_data.unit_amount * item.quantity, 0);
+        
         if (coupon && coupon.code) {
           const subtotalCents = lineItems.reduce((sum, item) => sum + item.price_data.unit_amount * item.quantity, 0);
           const subtotalEur = subtotalCents / 100;
-          let discountCents = 0;
 
           if (coupon.type === 'percentage') {
             discountCents = Math.round((subtotalEur * coupon.value / 100) * 100);
@@ -806,7 +808,11 @@ export default {
             cartItems: JSON.stringify(cartItems.map(item => ({ id: item.id, title: item.title, price: item.price }))),
             email,
             firstName,
-            couponCode: coupon ? coupon.code : ''
+            couponCode: coupon ? coupon.code : '',
+            couponType: coupon ? coupon.type : '',
+            originalSubtotal: (originalSubtotalCents / 100).toFixed(2),
+            discountAmount: (discountCents / 100).toFixed(2),
+            finalTotal: ((originalSubtotalCents - discountCents) / 100).toFixed(2)
           }
         });
 
@@ -1309,7 +1315,7 @@ function resolveProductsFromCart(cartItems, allProducts) {
   });
 }
 
-async function sendProductDeliveryEmail(env, { email, firstName, products, sourceLabel, totalPrice, orderId }) {
+async function sendProductDeliveryEmail(env, { email, firstName, products, sourceLabel, totalPrice, orderId, couponCode, discountAmount, originalSubtotal }) {
   console.log(`[sendProductDeliveryEmail] Starting - email: ${email}, productCount: ${products.length}, source: ${sourceLabel}`);
   
   if (!env.RESEND_API_KEY) {
@@ -1329,7 +1335,10 @@ async function sendProductDeliveryEmail(env, { email, firstName, products, sourc
     products,
     totalPrice: totalPrice || 0,
     orderId: orderId || 'ORD-' + Date.now(),
-    year: new Date().getFullYear()
+    year: new Date().getFullYear(),
+    couponCode: couponCode || '',
+    discountAmount: discountAmount || 0,
+    originalSubtotal: originalSubtotal || null
   });
 
   const payload = {
@@ -1441,7 +1450,7 @@ async function resolveAttachmentForProduct(product) {
   return null;
 }
 
-function buildDeliveryEmailHtml({ firstName, products, totalPrice, orderId, year }) {
+function buildDeliveryEmailHtml({ firstName, products, totalPrice, orderId, year, couponCode, discountAmount, originalSubtotal }) {
   const cardsHtml = products.map(product => {
     // Only use coverImage in email if it's a proper URL (email clients don't support data URIs / base64)
     const imgUrl = (product.coverImage && product.coverImage.startsWith('http')) ? product.coverImage : '';
@@ -1461,6 +1470,23 @@ function buildDeliveryEmailHtml({ firstName, products, totalPrice, orderId, year
   `}).join('');
 
   const totalStr = Number(totalPrice || 0).toFixed(2);
+  const hasDiscount = couponCode && discountAmount > 0;
+  const subtotalStr = originalSubtotal ? Number(originalSubtotal).toFixed(2) : totalStr;
+  const discountStr = discountAmount ? Number(discountAmount).toFixed(2) : '0.00';
+  
+  const orderSummaryContent = hasDiscount ? `
+    <p style="margin:0 0 8px 0"><strong>Order Summary</strong></p>
+    <p style="margin:4px 0"><strong>Order ID:</strong> ${escapeHtml(orderId)}</p>
+    <p style="margin:4px 0"><strong>Subtotal:</strong> \u20ac${subtotalStr}</p>
+    <p style="margin:4px 0;color:#22c55e"><strong>Discount (${escapeHtml(couponCode)}):</strong> -\u20ac${discountStr}</p>
+    <p style="margin:8px 0 4px 0"><strong>Total:</strong> <span style="font-size:18px;color:#0066cc">\u20ac${totalStr}</span></p>
+    <p style="margin:4px 0 0 0;font-size:12px;color:#666"><strong>Items:</strong> ${products.length}</p>
+  ` : `
+    <p style="margin:0 0 8px 0"><strong>Order Summary</strong></p>
+    <p style="margin:4px 0"><strong>Order ID:</strong> ${escapeHtml(orderId)}</p>
+    <p style="margin:4px 0"><strong>Total:</strong> <span style="font-size:18px;color:#0066cc">\u20ac${totalStr}</span></p>
+    <p style="margin:4px 0 0 0;font-size:12px;color:#666"><strong>Items:</strong> ${products.length}</p>
+  `;
 
   return `
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
@@ -1496,10 +1522,7 @@ function buildDeliveryEmailHtml({ firstName, products, totalPrice, orderId, year
                               <tbody>
                                 <tr>
                                   <td style="font-size:14px;color:#333">
-                                    <p style="margin:0 0 8px 0"><strong>Order Summary</strong></p>
-                                    <p style="margin:4px 0"><strong>Order ID:</strong> ${escapeHtml(orderId)}</p>
-                                    <p style="margin:4px 0"><strong>Total:</strong> <span style="font-size:18px;color:#0066cc">\u20ac${totalStr}</span></p>
-                                    <p style="margin:4px 0 0 0;font-size:12px;color:#666"><strong>Items:</strong> ${products.length}</p>
+                                    ${orderSummaryContent}
                                   </td>
                                 </tr>
                               </tbody>
@@ -1667,15 +1690,23 @@ async function fulfillCheckoutSession(env, sessionId, providedSession = null) {
     productFileName: product.productFileName || null
   }));
 
-  const totalPrice = customerProducts.reduce((sum, product) => sum + Number(product.price || 0), 0);
+  const couponCode = metadata.couponCode || '';
+  const originalSubtotal = metadata.originalSubtotal ? Number(metadata.originalSubtotal) : null;
+  const discountAmount = metadata.discountAmount ? Number(metadata.discountAmount) : 0;
+  const finalTotal = metadata.finalTotal ? Number(metadata.finalTotal) : null;
+  const totalPrice = finalTotal || customerProducts.reduce((sum, product) => sum + Number(product.price || 0), 0);
   const fulfillOrderId = `ORD-${sessionId.substring(0, 16)}`;
+  
   await upsertCustomer(env, {
     firstName,
     email,
     products: customerProducts,
     purchaseDate: new Date().toISOString(),
     totalPrice,
-    orderId: fulfillOrderId
+    orderId: fulfillOrderId,
+    couponCode,
+    discountAmount,
+    originalSubtotal
   });
 
   for (const product of selectedProducts) {
@@ -1705,7 +1736,10 @@ async function fulfillCheckoutSession(env, sessionId, providedSession = null) {
     products: customerProducts,
     sourceLabel: 'fulfillment',
     totalPrice: Number(totalPrice || 0),
-    orderId: fulfillOrderId
+    orderId: fulfillOrderId,
+    couponCode,
+    discountAmount,
+    originalSubtotal
   });
 
   if (!emailResult.success) {
@@ -1731,7 +1765,10 @@ async function fulfillCheckoutSession(env, sessionId, providedSession = null) {
     email,
     products: customerProducts,
     totalPrice,
-    sessionId
+    sessionId,
+    couponCode,
+    discountAmount,
+    originalSubtotal
   });
 
   return { success: true, alreadyFulfilled: false, sessionId, emailSent: true };
@@ -1888,7 +1925,7 @@ function urlEncode(obj, prefix = '') {
   return parts.join('&');
 }
 
-async function sendDiscordPurchaseNotification(env, { customerName, email, products, totalPrice, sessionId }) {
+async function sendDiscordPurchaseNotification(env, { customerName, email, products, totalPrice, sessionId, couponCode, discountAmount, originalSubtotal }) {
   const webhookUrl = 'https://discord.com/api/webhooks/1477419426407120936/74cQB6ue3pYUgNlZOVFQ2qf1WXt8RE8ZvzLt4UMyuzDRe-9WCWCib7ZnatOFZzfM2D7s';
 
   console.log(`[sendDiscordPurchaseNotification] Starting - customer: ${customerName}, products: ${products.length}`);
@@ -1915,36 +1952,53 @@ async function sendDiscordPurchaseNotification(env, { customerName, email, produ
     .map(p => p.title || 'Unknown Product')
     .join(', ') || 'No products';
 
+  const hasDiscount = couponCode && discountAmount > 0;
+  const fields = [
+    {
+      name: 'Location',
+      value: '[Website](https://shop.cirkledevelopment.co.uk)',
+      inline: false
+    },
+    {
+      name: 'Customer',
+      value: customerName || 'Unknown',
+      inline: false
+    },
+    {
+      name: 'Product',
+      value: '`' + productsList + '`',
+      inline: false
+    },
+    {
+      name: 'Method',
+      value: '`Stripe`',
+      inline: false
+    }
+  ];
+
+  if (hasDiscount) {
+    fields.push({
+      name: 'Subtotal',
+      value: 'EUR \u20ac' + (originalSubtotal || totalPrice || 0).toFixed(2),
+      inline: true
+    });
+    fields.push({
+      name: 'Discount (' + couponCode + ')',
+      value: '-EUR \u20ac' + (discountAmount || 0).toFixed(2),
+      inline: true
+    });
+  }
+
+  fields.push({
+    name: 'Total',
+    value: 'EUR \u20ac' + (totalPrice || 0).toFixed(2),
+    inline: false
+  });
+
   const embed = {
     title: 'New Purchase',
     color: 55551,
-    fields: [
-      {
-        name: 'Location',
-        value: '[Website](https://shop.cirkledevelopment.co.uk)',
-        inline: false
-      },
-      {
-        name: 'Customer',
-        value: customerName || 'Unknown',
-        inline: false
-      },
-      {
-        name: 'Product',
-        value: '`' + productsList + '`',
-        inline: false
-      },
-      {
-        name: 'Method',
-        value: '`Stripe`',
-        inline: false
-      },
-      {
-        name: 'Total',
-        value: 'EUR \u20ac' + (totalPrice || 0).toFixed(2),
-        inline: false
-      }
-    ],
+    fields,
     footer: {
       text: formattedDate + ' ' + formattedTime + ' - Cirkle Development',
       icon_url: 'https://cirklewebsite.vercel.app/assets/images/tlogo.png'

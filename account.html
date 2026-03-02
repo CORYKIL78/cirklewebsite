@@ -315,7 +315,16 @@
           ordersContainer.innerHTML = orders.map(function(order) {
             var date = new Date(order.purchaseDate || Date.now()).toLocaleDateString();
             var productNames = (order.products || []).map(function(p){ return p.title || 'Product'; }).join(', ');
-            return '<div class="purchase-item"><div style="flex:1"><h3>Order ' + (order.orderId || 'N/A') + '</h3><p>' + productNames + '</p><p>Date: ' + date + '</p><p>Total: <strong>\u20ac' + Number(order.totalPrice || 0).toFixed(2) + '</strong></p></div><span class="pill">Completed</span></div>';
+            var priceHtml = '';
+            if (order.couponCode && order.discountAmount > 0) {
+              var originalSubtotal = order.originalSubtotal || (Number(order.totalPrice || 0) + Number(order.discountAmount || 0));
+              priceHtml = '<p style="font-size:.9em"><span style="color:#86a7cb">Subtotal:</span> <span style="text-decoration:line-through">\u20ac' + Number(originalSubtotal).toFixed(2) + '</span></p>' +
+                '<p style="font-size:.9em;color:#9ef2c8"><span>Discount (' + order.couponCode + '):</span> -\u20ac' + Number(order.discountAmount).toFixed(2) + '</p>' +
+                '<p>Total: <strong>\u20ac' + Number(order.totalPrice || 0).toFixed(2) + '</strong></p>';
+            } else {
+              priceHtml = '<p>Total: <strong>\u20ac' + Number(order.totalPrice || 0).toFixed(2) + '</strong></p>';
+            }
+            return '<div class="purchase-item"><div style="flex:1"><h3>Order ' + (order.orderId || 'N/A') + '</h3><p>' + productNames + '</p><p>Date: ' + date + '</p>' + priceHtml + '</div><span class="pill">Completed</span></div>';
           }).join('');
         }
       }catch(err){

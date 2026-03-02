@@ -1355,22 +1355,39 @@
         return;
       }
 
-      list.innerHTML = customers.map((entry, idx) => `
+      list.innerHTML = customers.map((entry, idx) => {
+        const priceDisplay = entry.couponCode && entry.discountAmount > 0 
+          ? `€${Number(entry.totalPrice || 0).toFixed(2)} (${entry.couponCode} applied)`
+          : `€${Number(entry.totalPrice || 0).toFixed(2)}`;
+        
+        return `
         <div class="row" onclick="showPurchaseDetails(${idx})">
           <div>
             <h3>${entry.firstName || 'Unknown'} — ${entry.email}</h3>
-            <p>${(entry.products || []).map(p => p.title).join(', ') || 'No products'} · €${Number(entry.totalPrice || 0).toFixed(2)} · ${entry.purchaseDate ? new Date(entry.purchaseDate).toLocaleDateString() : 'N/A'}</p>
+            <p>${(entry.products || []).map(p => p.title).join(', ') || 'No products'} · ${priceDisplay} · ${entry.purchaseDate ? new Date(entry.purchaseDate).toLocaleDateString() : 'N/A'}</p>
           </div>
           <div class="actions">
             <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); showPurchaseDetails(${idx})">View</button>
           </div>
         </div>
-      `).join('');
+      `}).join('');
     }
 
     function showPurchaseDetails(idx) {
       const entry = customers[idx];
       if (!entry) return;
+
+      let priceHtml = '';
+      if (entry.couponCode && entry.discountAmount > 0) {
+        const originalSubtotal = entry.originalSubtotal || (Number(entry.totalPrice || 0) + Number(entry.discountAmount || 0));
+        priceHtml = `
+          <div style="margin-bottom:4px"><span style="color:#9ab9db">Subtotal:</span> <span style="text-decoration:line-through">€${Number(originalSubtotal).toFixed(2)}</span></div>
+          <div style="margin-bottom:4px;color:#9ef2c8"><span>Discount (${entry.couponCode}):</span> -€${Number(entry.discountAmount).toFixed(2)}</div>
+          <div><strong style="color:#9ef2c8;font-size:1.05rem">Total: €${Number(entry.totalPrice || 0).toFixed(2)}</strong></div>
+        `;
+      } else {
+        priceHtml = `<div><strong style="color:#9ef2c8;font-size:1.05rem">Total: €${Number(entry.totalPrice || 0).toFixed(2)}</strong></div>`;
+      }
 
       document.getElementById('detailTitle').textContent = `Purchase — ${entry.firstName || 'Customer'}`;
       document.getElementById('detailActions').innerHTML = '';
@@ -1387,7 +1404,7 @@
           </div>
         `).join('')}
         <hr style="border-top:1px solid rgba(255,255,255,.1);margin:12px 0">
-        <div><strong style="color:#9ef2c8;font-size:1.05rem">Total: €${Number(entry.totalPrice || 0).toFixed(2)}</strong></div>
+        ${priceHtml}
       `;
       document.getElementById('detailModal').classList.add('open');
     }
@@ -1527,12 +1544,17 @@
         
         <hr style="border-top:1px solid rgba(255,255,255,.1);margin:12px 0">
         <h3 style="color:#00d4ff;margin-bottom:12px;font-size:1rem">🧾 Order History</h3>
-        ${allOrders.length ? allOrders.map(o => `
+        ${allOrders.length ? allOrders.map(o => {
+          const hasDiscount = o.couponCode && o.discountAmount > 0;
+          const priceHtml = hasDiscount 
+            ? `<span style="text-decoration:line-through;color:#7ea0c3">€${Number((o.originalSubtotal || (Number(o.totalPrice || 0) + Number(o.discountAmount || 0)))).toFixed(2)}</span> → €${Number(o.totalPrice || 0).toFixed(2)} <span style="color:#9ef2c8">(${o.couponCode})</span>`
+            : `€${Number(o.totalPrice || 0).toFixed(2)}`;
+          return `
           <div style="margin-bottom:8px;padding:8px;background:rgba(0,180,255,.05);border-radius:6px">
             <div style="color:#fff;font-size:.9rem">${o.orderId || 'N/A'}</div>
-            <div style="font-size:.82rem;color:#8eb3d9">€${Number(o.totalPrice || 0).toFixed(2)} · ${o.purchaseDate ? new Date(o.purchaseDate).toLocaleString() : 'N/A'}</div>
+            <div style="font-size:.82rem;color:#8eb3d9">${priceHtml} · ${o.purchaseDate ? new Date(o.purchaseDate).toLocaleString() : 'N/A'}</div>
           </div>
-        `).join('') : '<p style="color:#6b8aaa;font-size:.88rem">No orders recorded.</p>'}
+        `}).join('') : '<p style="color:#6b8aaa;font-size:.88rem">No orders recorded.</p>'}
       `;
       document.getElementById('detailModal').classList.add('open');
     }

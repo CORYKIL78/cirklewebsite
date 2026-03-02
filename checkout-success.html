@@ -61,6 +61,10 @@
 
     <script>
         const API_URL = 'https://cirkle-products-api.marcusray.workers.dev';
+        
+        // Clear the basket immediately after successful purchase
+        localStorage.removeItem('cirkle_cart');
+        window.dispatchEvent(new CustomEvent('cartUpdated', { detail: { cart: [] } }));
 
         async function loadOrderDetails() {
             const params = new URLSearchParams(window.location.search);
