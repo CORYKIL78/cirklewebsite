@@ -52,7 +52,9 @@
         return res.json();
       })
       .then(function (blogs) {
+        console.log('Blogs received:', blogs, 'Count:', blogs ? blogs.length : 0);
         if (!blogs || !blogs.length) {
+          console.log('No blogs to display');
           container.innerHTML = '<div class="content-card reveal" style="text-align:center;padding:60px 40px">' +
             '<p style="font-size:1.2rem;color:#5a7a9a">No blogs yet.</p>' +
             '<p style="font-size:.88rem;color:#3a5070;margin-top:8px">Check back later for new articles and devlogs.</p>' +
@@ -60,6 +62,7 @@
           return;
         }
 
+        console.log('Rendering ' + blogs.length + ' blogs');
         container.innerHTML = blogs.map(function (b) {
           var date = b.date ? new Date(b.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
           var cat = b.category || "Devlog";
@@ -80,11 +83,14 @@
             '<div>' + html + '</div>' +
           '</article>';
         }).join("");
+        console.log('HTML rendered successfully');
       })
-      .catch(function () {
+      .catch(function (err) {
+        console.error('Blog fetch error:', err);
         container.innerHTML = '<div class="content-card reveal" style="text-align:center;padding:60px 40px">' +
-          '<p style="font-size:1.2rem;color:#5a7a9a">No blogs yet.</p>' +
-          '<p style="font-size:.88rem;color:#3a5070;margin-top:8px">This section is managed via the admin portal.</p>' +
+          '<p style="font-size:1.2rem;color:#ff9fc8">Error loading blogs</p>' +
+          '<p style="font-size:.88rem;color:#3a5070;margin-top:8px">' + err.message + '</p>' +
+          '<p style="font-size:.76rem;color:#2a3a50;margin-top:12px">Check browser console for details.</p>' +
         '</div>';
       });
 

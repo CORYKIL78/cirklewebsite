@@ -72,11 +72,14 @@
     .stat .v{font-size:1.45rem;color:#fff;font-weight:800}
 
     .list{display:grid;gap:10px}
-    .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);animation:slideIn .4s;transition:.2s;cursor:pointer}
+    .row{display:flex;justify-content:space-between;align-items:stretch;gap:12px;padding:12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);animation:slideIn .4s;transition:.2s;cursor:pointer;min-height:140px}
     .row:hover{background:rgba(0,130,255,.05);border-color:rgba(0,130,255,.2);transform:translateX(2px)}
-    .row h3{font-size:.96rem;color:#fff;margin:0}
-    .row p{font-size:.82rem;color:#8eb3d9;margin:0}
-    .row .actions{display:flex;gap:8px}
+    .row-image{width:160px;height:100%;min-width:160px;border-radius:8px;overflow:hidden;background:rgba(0,0,0,.3)}
+    .row-image img{width:100%;height:100%;object-fit:cover;border-radius:8px}
+    .row-content{flex:1;display:flex;flex-direction:column;justify-content:center}
+    .row h3{font-size:1rem;color:#fff;margin:0 0 6px 0}
+    .row p{font-size:.82rem;color:#8eb3d9;margin:0 0 4px 0;line-height:1.4}
+    .row .actions{display:flex;gap:8px;align-items:flex-end}
     .status-msg{display:none;margin:10px 0;padding:10px;border-radius:10px;font-size:.9rem;animation:slideInDown .3s}
     .status-msg.success{display:block;background:rgba(0,220,120,.12);border:1px solid rgba(0,220,120,.28);color:#9ef2c8}
     .status-msg.error{display:block;background:rgba(255,0,100,.12);border:1px solid rgba(255,0,100,.28);color:#ff9fc8}
@@ -818,11 +821,17 @@
         else if (p.status === 'limited-copies') statusBadge = `⏱️ Limited (${p.inventoryCount || 0} left)`;
         if (p.outOfStock) statusBadge += ' · Out of Stock';
         
+        const imageHtml = p.coverImage 
+          ? `<div class="row-image"><img src="${p.coverImage}" alt="${p.title}" /></div>`
+          : `<div class="row-image" style="display:flex;align-items:center;justify-content:center;color:#7ea0c3">No Image</div>`;
+        
         return `
           <div class="row">
-            <div>
+            ${imageHtml}
+            <div class="row-content">
               <h3>${p.title}</h3>
-              <p>€${Number(p.price || 0).toFixed(2)} | ${p.views || 0} views | ${statusBadge}</p>
+              <p>€${Number(p.price || 0).toFixed(2)} | ${p.views || 0} views | ${p.downloads || 0} downloads</p>
+              <p style="color:#7ea0c3;font-size:.76rem">${statusBadge}</p>
             </div>
             <div class="actions">
               <button class="btn btn-secondary btn-sm" onclick="openEditProductModal('${p.id}')">Edit</button>

@@ -94,8 +94,8 @@
     el.innerHTML = list.map(function (p, i) {
       console.log("Rendering product:", p.title, "Image:", p.image);
       var img = p.image
-        ? '<img src="' + p.image + '" alt="' + p.title + '" loading="lazy" style="width:100%;height:280px;object-fit:cover;border-radius:12px;background:linear-gradient(135deg,rgba(0,180,255,.1),rgba(16,185,129,.1))" />'
-        : '<div style="width:100%;height:280px;background:linear-gradient(135deg,rgba(0,180,255,.1),rgba(16,185,129,.1));border-radius:12px;display:flex;align-items:center;justify-content:center;color:#90a4bf;font-size:.9rem">Product Image</div>';
+        ? '<img src="' + p.image + '" alt="' + p.title + '" loading="lazy" style="width:100%;height:360px;object-fit:cover;border-radius:12px;background:linear-gradient(135deg,rgba(0,180,255,.1),rgba(16,185,129,.1))" />'
+        : '<div style="width:100%;height:360px;background:linear-gradient(135deg,rgba(0,180,255,.1),rgba(16,185,129,.1));border-radius:12px;display:flex;align-items:center;justify-content:center;color:#90a4bf;font-size:.9rem">Product Image</div>';
 
       var statusBadge = '';
       var isSoldOut = p.status === 'sold-out';
@@ -205,7 +205,7 @@
       <div class="modal-content">
         <button class="modal-close" onclick="this.closest('.product-modal').classList.remove('show')">✕</button>
         <div class="modal-body">
-          <img id="modalProductImage" src="" alt="Product" style="width:100%;height:300px;object-fit:cover;border-radius:12px;margin-bottom:20px"/>
+          <img id="modalProductImage" src="" alt="Product" style="width:100%;height:400px;object-fit:cover;border-radius:12px;margin-bottom:20px"/>
           <h2 id="modalProductTitle" style="margin-bottom:8px"></h2>
           <p id="modalProductPrice" style="font-size:1.5em;color:#00d4ff;font-weight:600;margin-bottom:16px"></p>
           <p id="modalProductDesc" style="color:var(--muted);line-height:1.6;margin-bottom:20px"></p>

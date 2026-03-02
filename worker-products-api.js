@@ -422,6 +422,42 @@ export default {
         return json(blogs, corsHeaders);
       }
 
+      if (method === 'POST' && path === '/admin/seed-test-blogs') {
+        const existing = await env.PRODUCTS_KV.get('blogs_list');
+        const blogs = existing ? JSON.parse(existing) : [];
+        
+        if (blogs.length > 0) {
+          return json({ success: true, message: 'Blogs already exist', count: blogs.length }, corsHeaders);
+        }
+
+        const testBlogs = [
+          {
+            id: `blog_${Date.now()}_seed1`,
+            title: 'Welcome to Cirkle Development',
+            category: 'Announcement',
+            content: 'Welcome to the Cirkle Development blog! Here you\'ll find the latest updates, devlogs, and tutorials about our products and services.\n\nStay tuned for exciting announcements and insights into our development process.',
+            date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+          },
+          {
+            id: `blog_${Date.now()}_seed2`,
+            title: 'New Product Features Released',
+            category: 'Devlog',
+            content: 'We\'ve just released some amazing new features for our product suite! This release includes performance improvements, bug fixes, and quality-of-life enhancements.\n\nUpdate now to experience the latest and greatest features from Cirkle Development.',
+            date: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString()
+          },
+          {
+            id: `blog_${Date.now()}_seed3`,
+            title: 'Getting Started Guide',
+            category: 'Tutorial',
+            content: 'Whether you\'re new to our products or looking to expand your knowledge, this guide will help you get started.\n\nIn this tutorial, we\'ll walk you through the basics of setting up and using your first Cirkle product. Let\'s get started!',
+            date: new Date().toISOString()
+          }
+        ];
+
+        await env.PRODUCTS_KV.put('blogs_list', JSON.stringify(testBlogs));
+        return json({ success: true, message: 'Test blogs seeded', count: testBlogs.length }, corsHeaders);
+      }
+
       if (method === 'POST' && path === '/blogs') {
         const body = await request.json();
         const title = body.title ? String(body.title).trim() : '';
