@@ -61,15 +61,20 @@
   function parseMarkdown(text) {
     if (!text) return '';
     
-    // Step 1: Escape all HTML first to prevent XSS
+    // Step 1: Unescape HTML entities if they exist (for content that's already been escaped)
     var temp = document.createElement('div');
-    temp.textContent = text;
-    var safe = temp.innerHTML;
+    temp.innerHTML = text;
+    var raw = temp.textContent || text;
     
-    // Step 2: Unescape newlines that got encoded
+    // Step 2: Now escape the raw text to prevent XSS
+    var div = document.createElement('div');
+    div.textContent = raw;
+    var safe = div.innerHTML;
+    
+    // Step 3: Unescape newlines that got encoded
     safe = safe.replace(/&#10;/g, '\n');
     
-    // Step 3: Apply markdown formatting to already-safe text
+    // Step 4: Apply markdown formatting to already-safe text
     // Headers: ### text -> <h3>text</h3>, ## text -> <h2>text</h2>
     safe = safe.replace(/^### (.+)$/gm, '<h3>$1</h3>');
     safe = safe.replace(/^## (.+)$/gm, '<h2>$1</h2>');
