@@ -572,6 +572,101 @@ export default {
         return json({ success: true, message: 'Announcement deleted' }, corsHeaders);
       }
 
+      // ===== COUPONS API =====
+      if (method === 'GET' && path === '/coupons') {
+        const data = await env.PRODUCTS_KV.get('coupons_list');
+        const coupons = data ? JSON.parse(data) : [];
+        return json(coupons, corsHeaders);
+      }
+
+      if (method === 'POST' && path === '/coupons') {
+        const body = await request.json();
+        const code = body.code ? String(body.code).trim().toUpperCase() : '';
+        const type = body.type ? String(body.type).toLowerCase() : ''; // 'percentage' or 'fixed'
+        const value = body.value ? Number(body.value) : 0;
+
+        if (!code || !type || value <= 0) {
+          return json({ error: 'Code, type, and value are required' }, corsHeaders, 400);
+        }
+
+        if (!['percentage', 'fixed'].includes(type)) {
+          return json({ error: 'Type must be "percentage" or "fixed"' }, corsHeaders, 400);
+        }
+
+        if (type === 'percentage' && (value < 0 || value > 100)) {
+          return json({ error: 'Percentage must be between 0 and 100' }, corsHeaders, 400);
+        }
+
+        const data = await env.PRODUCTS_KV.get('coupons_list');
+        const coupons = data ? JSON.parse(data) : [];
+
+        // Check if code already exists
+        if (coupons.find(c => c.code === code)) {
+          return json({ error: 'Coupon code already exists' }, corsHeaders, 400);
+        }
+
+        const coupon = {
+          id: `coupon_${Date.now()}`,
+          code,
+          type,
+          value,
+          createdAt: new Date().toISOString(),
+          active: true
+        };
+
+        coupons.push(coupon);
+        await env.PRODUCTS_KV.put('coupons_list', JSON.stringify(coupons));
+        return json({ success: true, coupon }, corsHeaders, 201);
+      }
+
+      if (method === 'DELETE' && path.startsWith('/coupons/')) {
+        const code = path.replace('/coupons/', '').toUpperCase();
+        if (!code) {
+          return json({ error: 'Coupon code is required' }, corsHeaders, 400);
+        }
+
+        const data = await env.PRODUCTS_KV.get('coupons_list');
+        const coupons = data ? JSON.parse(data) : [];
+        const index = coupons.findIndex(c => c.code === code);
+
+        if (index === -1) {
+          return json({ error: 'Coupon not found' }, corsHeaders, 404);
+        }
+
+        const deleted = coupons.splice(index, 1)[0];
+        await env.PRODUCTS_KV.put('coupons_list', JSON.stringify(coupons));
+        return json({ success: true, message: 'Coupon deleted', coupon: deleted }, corsHeaders);
+      }
+
+      // Validate coupon during checkout
+      if (method === 'POST' && path === '/coupons/validate') {
+        const body = await request.json();
+        const code = body.code ? String(body.code).trim().toUpperCase() : '';
+        const cartTotal = body.cartTotal ? Number(body.cartTotal) : 0;
+
+        if (!code) {
+          return json({ error: 'Coupon code is required' }, corsHeaders, 400);
+        }
+
+        const data = await env.PRODUCTS_KV.get('coupons_list');
+        const coupons = data ? JSON.parse(data) : [];
+        const coupon = coupons.find(c => c.code === code && c.active);
+
+        if (!coupon) {
+          return json({ error: 'Invalid or expired coupon' }, corsHeaders, 400);
+        }
+
+        let discount = 0;
+        if (coupon.type === 'percentage') {
+          discount = (cartTotal * coupon.value) / 100;
+        } else {
+          discount = Math.min(coupon.value, cartTotal); // Can't discount more than cart total
+        }
+
+        const finalTotal = Math.max(0, cartTotal - discount);
+        return json({ success: true, coupon, discount, finalTotal }, corsHeaders);
+      }
+
       // ===== ADMIN UTILITIES - CLEAR TEST DATA =====
       if (method === 'POST' && path === '/admin/clear-customers') {
         await env.PRODUCTS_KV.put('customers_list', JSON.stringify([]));
@@ -651,6 +746,7 @@ export default {
         const cartItems = Array.isArray(body.cartItems) ? body.cartItems : [];
         const email = body.email ? String(body.email).trim().toLowerCase() : '';
         const firstName = body.firstName ? String(body.firstName).trim() : 'Customer';
+        const coupon = body.coupon || null;
 
         if (!cartItems.length) {
           return json({ error: 'Cart is empty' }, corsHeaders, 400);
@@ -674,6 +770,33 @@ export default {
           quantity: 1
         }));
 
+        // Calculate and apply discount if coupon exists
+        if (coupon && coupon.code) {
+          const subtotalCents = lineItems.reduce((sum, item) => sum + item.price_data.unit_amount * item.quantity, 0);
+          const subtotalEur = subtotalCents / 100;
+          let discountCents = 0;
+
+          if (coupon.type === 'percentage') {
+            discountCents = Math.round((subtotalEur * coupon.value / 100) * 100);
+          } else if (coupon.type === 'fixed') {
+            discountCents = Math.round(Math.min(coupon.value, subtotalEur) * 100);
+          }
+
+          // Add discount as a negative line item only if discount > 0
+          if (discountCents > 0) {
+            lineItems.push({
+              price_data: {
+                currency: 'eur',
+                product_data: {
+                  name: `Discount (${coupon.code})`
+                },
+                unit_amount: -discountCents
+              },
+              quantity: 1
+            });
+          }
+        }
+
         const stripeResponse = await stripeAPI(env, 'POST', '/v1/checkout/sessions', {
           payment_method_types: ['card'],
           line_items: lineItems,
@@ -684,7 +807,8 @@ export default {
           metadata: {
             cartItems: JSON.stringify(cartItems.map(item => ({ id: item.id, title: item.title, price: item.price }))),
             email,
-            firstName
+            firstName,
+            couponCode: coupon ? coupon.code : ''
           }
         });
 

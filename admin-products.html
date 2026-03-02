@@ -161,6 +161,7 @@
         <button class="nav-btn" onclick="switchTab('customers', this)">👥 Customers</button>
         <button class="nav-btn" onclick="switchTab('purchases', this)">🧾 Purchases</button>
         <button class="nav-btn" onclick="switchTab('blogs', this)">📝 Blogs</button>
+        <button class="nav-btn" onclick="switchTab('coupons', this)">🎟️ Coupons</button>
         <button class="nav-btn" onclick="switchTab('marketing', this)">💼 Marketing</button>
         <button class="nav-btn" onclick="switchTab('settings', this)">⚙️ Settings</button>
       </aside>
@@ -250,6 +251,17 @@
               <button class="btn btn-primary" onclick="openAddMarketingModal()">➕ Add Client</button>
             </div>
             <div class="list" id="marketingClientsList"></div>
+          </div>
+        </section>
+
+        <section id="tab-coupons" class="panel">
+          <div class="card">
+            <h2 style="color:#9ef2c8">🎟️ Coupon Codes</h2>
+            <p style="color:#8eb3d9;font-size:.9rem;margin-bottom:16px">Create and manage discount coupons for customers</p>
+            <div style="display:flex;gap:8px;margin-bottom:16px">
+              <button class="btn btn-primary" onclick="openCouponModal()">➕ Create Coupon</button>
+            </div>
+            <div class="list" id="couponsList"></div>
           </div>
         </section>
 
@@ -483,6 +495,31 @@
     </div>
   </div>
 
+  <!-- Coupon Modal -->
+  <div class="modal" id="couponModal">
+    <div class="modal-card">
+      <div class="modal-header"><h2>Create Coupon</h2><button class="modal-close" onclick="closeCouponModal()">×</button></div>
+      <div class="modal-body">
+        <div class="form-group"><label>Coupon Code</label><input id="cCode" placeholder="e.g., SUMMER20" style="text-transform:uppercase" /></div>
+        <div class="form-group"><label>Discount Type</label>
+          <select id="cType" onchange="updateCouponTypeLabel()">
+            <option value="">-- Select Type --</option>
+            <option value="percentage">Percentage Off (%)</option>
+            <option value="fixed">Fixed Amount (€)</option>
+          </select>
+        </div>
+        <div class="form-group"><label id="cValueLabel">Value</label><input id="cValue" type="number" placeholder="0" /></div>
+      </div>
+      <div style="padding:16px;border-top:1px solid rgba(255,255,255,.08);display:flex;gap:8px;justify-content:space-between">
+        <button class="btn btn-danger" id="couponDeleteBtn" style="display:none" onclick="confirmDeleteCoupon()">Delete</button>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-secondary" onclick="closeCouponModal()">Cancel</button>
+          <button class="btn btn-primary" onclick="saveCoupon()">Publish Coupon</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Announcement Modal -->
   <div class="modal" id="announcementModal">
     <div class="modal-card">
@@ -653,6 +690,7 @@
       if (tab === 'customers') return loadAggregatedCustomers();
       if (tab === 'purchases') return loadPurchases();
       if (tab === 'blogs') return loadBlogs();
+      if (tab === 'coupons') return loadCoupons();
       if (tab === 'marketing') return loadMarketingClients();
       if (tab === 'settings') return updateAnnouncementStatus();
     }
@@ -1733,6 +1771,144 @@
       });
     }
 
+    // ===== COUPONS =====
+    let coupons = [];
+    let currentEditingCoupon = null;
+
+    async function loadCoupons() {
+      try {
+        const res = await fetch(`${API_URL}/coupons`);
+        const data = await res.json();
+        coupons = Array.isArray(data) ? data : [];
+      } catch (e) {
+        coupons = [];
+      }
+
+      const list = document.getElementById('couponsList');
+      if (!coupons.length) {
+        list.innerHTML = '<div class="row"><p>No coupons yet. Create one to get started!</p></div>';
+        return;
+      }
+
+      list.innerHTML = coupons.map(c => `
+        <div class="row">
+          <div>
+            <h3>${c.code}</h3>
+            <p>${c.type === 'percentage' ? c.value + '% off' : '€' + c.value + ' off'} ${c.active ? '✓ Active' : '○ Inactive'}</p>
+          </div>
+          <div class="actions">
+            <button class="btn btn-secondary btn-sm" onclick="editCoupon('${c.code}')">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="editCoupon('${c.code}', true)">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openCouponModal() {
+      currentEditingCoupon = null;
+      document.getElementById('cCode').value = '';
+      document.getElementById('cType').value = '';
+      document.getElementById('cValue').value = '';
+      document.getElementById('couponDeleteBtn').style.display = 'none';
+      updateCouponTypeLabel();
+      document.getElementById('couponModal').classList.add('open');
+    }
+
+    function closeCouponModal() {
+      document.getElementById('couponModal').classList.remove('open');
+      currentEditingCoupon = null;
+    }
+
+    function updateCouponTypeLabel() {
+      const type = document.getElementById('cType').value;
+      const label = document.getElementById('cValueLabel');
+      if (type === 'percentage') {
+        label.textContent = 'Percentage (%)';
+      } else if (type === 'fixed') {
+        label.textContent = 'Amount (€)';
+      } else {
+        label.textContent = 'Value';
+      }
+    }
+
+    function editCoupon(code, isDelete = false) {
+      const coupon = coupons.find(c => c.code === code);
+      if (!coupon) return;
+
+      if (isDelete) {
+        confirmDeleteCoupon(code);
+        return;
+      }
+
+      currentEditingCoupon = coupon;
+      document.getElementById('cCode').value = coupon.code;
+      document.getElementById('cCode').disabled = true;
+      document.getElementById('cType').value = coupon.type;
+      document.getElementById('cType').disabled = true;
+      document.getElementById('cValue').value = coupon.value;
+      document.getElementById('couponDeleteBtn').style.display = 'block';
+      updateCouponTypeLabel();
+      document.getElementById('couponModal').classList.add('open');
+    }
+
+    async function saveCoupon() {
+      const code = document.getElementById('cCode').value.trim().toUpperCase();
+      const type = document.getElementById('cType').value;
+      const value = parseFloat(document.getElementById('cValue').value);
+
+      if (!code || !type || isNaN(value) || value <= 0) {
+        toast('All fields are required', 'error');
+        return;
+      }
+
+      if (type === 'percentage' && (value < 0 || value > 100)) {
+        toast('Percentage must be between 0 and 100', 'error');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_URL}/coupons`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, type, value })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to save coupon');
+
+        toast('Coupon created successfully!');
+        closeCouponModal();
+        await loadCoupons();
+      } catch (e) {
+        toast('Error: ' + e.message, 'error');
+      }
+    }
+
+    function confirmDeleteCoupon(code = null) {
+      const couponCode = code || currentEditingCoupon?.code;
+      if (!couponCode) return;
+
+      showConfirm('Delete Coupon', `Are you sure you want to delete coupon "${couponCode}"? It will no longer work.`, async () => {
+        try {
+          const res = await fetch(`${API_URL}/coupons/${couponCode}`, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' }
+          });
+
+          if (!res.ok) {
+            const data = await res.json();
+            throw new Error(data.error || 'Failed to delete coupon');
+          }
+
+          toast('Coupon deleted!');
+          closeCouponModal();
+          await loadCoupons();
+        } catch (e) {
+          toast('Error: ' + e.message, 'error');
+        }
+      });
+    }
+
     // ===== ANNOUNCEMENTS =====
     let currentAnnouncement = null;
 
@@ -1936,7 +2112,7 @@
     }
 
     document.addEventListener('click', (e) => {
-      const modals = ['detailModal', 'productModal', 'editProductModal', 'blogModal', 'marketingModal', 'announcementModal', 'confirmModal'];
+      const modals = ['detailModal', 'productModal', 'editProductModal', 'blogModal', 'couponModal', 'marketingModal', 'announcementModal', 'confirmModal'];
       modals.forEach(id => {
         const modal = document.getElementById(id);
         if (e.target === modal) modal.classList.remove('open');
