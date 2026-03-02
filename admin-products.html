@@ -1936,7 +1936,7 @@
     }
 
     document.addEventListener('click', (e) => {
-      const modals = ['detailModal', 'productModal', 'editProductModal', 'blogModal', 'marketingModal', 'confirmModal'];
+      const modals = ['detailModal', 'productModal', 'editProductModal', 'blogModal', 'marketingModal', 'announcementModal', 'confirmModal'];
       modals.forEach(id => {
         const modal = document.getElementById(id);
         if (e.target === modal) modal.classList.remove('open');

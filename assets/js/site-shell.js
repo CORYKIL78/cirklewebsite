@@ -506,6 +506,6 @@
           // Silently fail if announcement can't be loaded
         });
     })();
-  })();
+});
 
 ```
