@@ -60,41 +60,34 @@
   
   function parseMarkdown(text) {
     if (!text) return '';
-    var html = text;
     
-    // Parse markdown BEFORE escaping HTML
-    // Headers: ### text -> <h3>text</h3>, ## text -> <h2>text</h2>
-    html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
-    html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
-    
-    // Bold: **text** -> <strong>text</strong> (must be before italic)
-    html = html.replace(/\*\*([^\*]+)\*\*/g, '<strong>$1</strong>');
-    
-    // Italic: *text* -> <em>text</em> (careful not to match ** we just processed)
-    html = html.replace(/\*([^\*]+)\*/g, '<em>$1</em>');
-    
-    // Escape remaining HTML entities NOT in our custom tags
+    // Step 1: Escape all HTML first to prevent XSS
     var temp = document.createElement('div');
-    temp.innerHTML = html;
+    temp.textContent = text;
     var safe = temp.innerHTML;
     
-    // Re-apply our formatted content
-    safe = safe.replace(/&lt;strong&gt;/g, '<strong>');
-    safe = safe.replace(/&lt;\/strong&gt;/g, '</strong>');
-    safe = safe.replace(/&lt;em&gt;/g, '<em>');
-    safe = safe.replace(/&lt;\/em&gt;/g, '</em>');
-    safe = safe.replace(/&lt;h3&gt;/g, '<h3>');
-    safe = safe.replace(/&lt;\/h3&gt;/g, '</h3>');
-    safe = safe.replace(/&lt;h2&gt;/g, '<h2>');
-    safe = safe.replace(/&lt;\/h2&gt;/g, '</h2>');
+    // Step 2: Unescape newlines that got encoded
+    safe = safe.replace(/&#10;/g, '\n');
     
-    // Line breaks: \n -> <br>
-    safe = safe.replace(/\n\n/g, '</p><p>');
+    // Step 3: Apply markdown formatting to already-safe text
+    // Headers: ### text -> <h3>text</h3>, ## text -> <h2>text</h2>
+    safe = safe.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+    safe = safe.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+    
+    // Bold: **text** -> <strong>text</strong> (must be before italic)
+    safe = safe.replace(/\*\*([^\*]+)\*\*/g, '<strong>$1</strong>');
+    
+    // Italic: *text* -> <em>text</em>
+    safe = safe.replace(/\*([^\*]+)\*/g, '<em>$1</em>');
+    
+    // Line breaks: double newline = paragraph break, single newline = line break
+    safe = safe.replace(/\n\n+/g, '</p><p>');
     safe = safe.replace(/\n/g, '<br>');
     
     // Wrap in paragraphs if not already
-    if (!safe.startsWith('<')) safe = '<p>' + safe + '</p>';
-    if (safe.includes('<br>') && !safe.startsWith('<p>')) safe = '<p>' + safe + '</p>';
+    if (!safe.startsWith('<p>') && !safe.startsWith('<h')) {
+      safe = '<p>' + safe + '</p>';
+    }
     
     return safe;
   }

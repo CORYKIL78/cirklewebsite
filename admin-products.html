@@ -255,6 +255,23 @@
 
         <section id="tab-settings" class="panel">
           <div class="card">
+            <h2 style="color:#00d4ff">📢 Announcement Banner</h2>
+            <p style="color:#8eb3d9;font-size:.9rem;margin-bottom:16px">Publish a site-wide announcement banner displayed at the top of all pages.</p>
+            
+            <div style="display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:24px">
+              <div style="padding:16px;background:rgba(0,180,255,.08);border-radius:8px;border:1px solid rgba(0,180,255,.2)">
+                <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px" id="announcementStatus">
+                  <div style="flex:1">
+                    <h3 style="color:#00d4ff;margin:0;font-size:1rem">No active announcement</h3>
+                    <p style="color:#7ea0c3;margin:4px 0 0 0;font-size:.88rem">Click button below to create one</p>
+                  </div>
+                </div>
+                <button class="btn btn-primary" onclick="openAnnouncementModal()" style="width:100%">✏️ Create/Edit Announcement</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
             <h2 style="color:#ff6b6b">⚙️ Settings & Danger Zone</h2>
             <p style="color:#ff9999;font-size:.9rem;margin-bottom:20px">Testing utilities for development. These actions cannot be undone.</p>
             
@@ -466,6 +483,24 @@
     </div>
   </div>
 
+  <!-- Announcement Modal -->
+  <div class="modal" id="announcementModal">
+    <div class="modal-card">
+      <div class="modal-header"><h2>📢 Announcement Banner</h2><button class="modal-close" onclick="closeAnnouncementModal()">×</button></div>
+      <div class="modal-body">
+        <div class="form-group"><label>Announcement Text</label><textarea id="aText" rows="4" placeholder="Enter your announcement text..."></textarea></div>
+        <div style="font-size:.85rem;color:#7ea0c3;margin-top:8px">💡 Keep it concise. This will display at the top of all pages.</div>
+      </div>
+      <div style="padding:16px;border-top:1px solid rgba(255,255,255,.08);display:flex;gap:8px;justify-content:space-between">
+        <button class="btn btn-danger" id="aDeleteBtn" style="display:none" onclick="confirmDeleteAnnouncement()">🗑️ Delete Announcement</button>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-secondary" onclick="closeAnnouncementModal()">Cancel</button>
+          <button class="btn btn-primary" onclick="publishAnnouncement()">📤 Publish</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Detail Modal -->
   <div class="modal" id="detailModal">
     <div class="modal-card">
@@ -619,7 +654,7 @@
       if (tab === 'purchases') return loadPurchases();
       if (tab === 'blogs') return loadBlogs();
       if (tab === 'marketing') return loadMarketingClients();
-      if (tab === 'settings') return; // Settings tab has no loading function
+      if (tab === 'settings') return updateAnnouncementStatus();
     }
 
     // ===== PRODUCTS =====
@@ -1696,6 +1731,122 @@
           console.error('Delete client error:', e);
         }
       });
+    }
+
+    // ===== ANNOUNCEMENTS =====
+    let currentAnnouncement = null;
+
+    async function openAnnouncementModal() {
+      try {
+        const res = await fetch(`${API_URL}/announcement`);
+        const data = await res.json();
+        currentAnnouncement = data;
+        
+        if (data && data.text) {
+          document.getElementById('aText').value = data.text;
+          document.getElementById('aDeleteBtn').style.display = 'block';
+        } else {
+          document.getElementById('aText').value = '';
+          document.getElementById('aDeleteBtn').style.display = 'none';
+        }
+        document.getElementById('announcementModal').classList.add('open');
+      } catch (e) {
+        toast('Error loading announcement: ' + e.message, 'error');
+      }
+    }
+
+    function closeAnnouncementModal() {
+      document.getElementById('announcementModal').classList.remove('open');
+      currentAnnouncement = null;
+    }
+
+    async function publishAnnouncement() {
+      const text = document.getElementById('aText').value.trim();
+      
+      if (!text) {
+        toast('Please enter announcement text', 'error');
+        return;
+      }
+
+      if (text.length > 500) {
+        toast('Announcement must be 500 characters or less', 'error');
+        return;
+      }
+
+      try {
+        const method = currentAnnouncement && currentAnnouncement.text ? 'PUT' : 'POST';
+        const endpoint = currentAnnouncement && currentAnnouncement.text ? `${API_URL}/announcement` : `${API_URL}/announcement`;
+        
+        const res = await fetch(endpoint, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || 'Failed to publish announcement');
+        }
+
+        toast('Announcement published! It will appear on all pages shortly.', 'info');
+        closeAnnouncementModal();
+        updateAnnouncementStatus();
+      } catch (e) {
+        toast('Error: ' + e.message, 'error');
+      }
+    }
+
+    function confirmDeleteAnnouncement() {
+      showConfirm('Delete Announcement', 'Are you sure? The banner will disappear from all pages.', async () => {
+        try {
+          const res = await fetch(`${API_URL}/announcement`, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' }
+          });
+
+          if (!res.ok) {
+            const data = await res.json();
+            throw new Error(data.error || 'Failed to delete announcement');
+          }
+
+          toast('Announcement deleted!');
+          closeAnnouncementModal();
+          updateAnnouncementStatus();
+        } catch (e) {
+          toast('Error: ' + e.message, 'error');
+        }
+      });
+    }
+
+    async function updateAnnouncementStatus() {
+      try {
+        const res = await fetch(`${API_URL}/announcement`);
+        const data = await res.json();
+        const statusDiv = document.getElementById('announcementStatus');
+        
+        if (data && data.text) {
+          statusDiv.innerHTML = `
+            <div style="flex:1">
+              <h3 style="color:#9ef2c8;margin:0;font-size:1rem">✅ Active Announcement</h3>
+              <p style="color:#7ea0c3;margin:4px 0 0 0;font-size:.88rem">"${data.text.substring(0, 60)}${data.text.length > 60 ? '...' : ''}"</p>
+            </div>
+          `;
+          const btn = statusDiv.parentElement.querySelector('button');
+          if (btn) btn.textContent = '✏️ Edit Announcement';
+        } else {
+          statusDiv.innerHTML = `
+            <div style="flex:1">
+              <h3 style="color:#00d4ff;margin:0;font-size:1rem">No active announcement</h3>
+              <p style="color:#7ea0c3;margin:4px 0 0 0;font-size:.88rem">Click button below to create one</p>
+            </div>
+          `;
+          const btn = statusDiv.parentElement.querySelector('button');
+          if (btn) btn.textContent = '✏️ Create/Edit Announcement';
+        }
+      } catch (e) {
+        console.error('Error updating announcement status:', e);
+      }
     }
 
     // ===== SETTINGS - CLEAR DATA =====

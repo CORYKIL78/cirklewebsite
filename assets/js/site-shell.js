@@ -18,6 +18,9 @@
   if (headerEl) {
     headerEl.innerHTML = '\
     <header class="site-header" id="mainHeader">\
+      <div id="announcementBanner" class="announcement-banner" style="display:none;background:linear-gradient(90deg,rgba(0,180,255,.1),rgba(0,100,200,.1));border-bottom:1px solid rgba(0,180,255,.2);padding:12px 20px;text-align:center;color:#00d4ff;font-size:.9rem;font-weight:600">\
+        <span id="announcementText"></span>\
+      </div>\
       <div class="container">\
         <nav class="nav-inner">\
           <a class="nav-brand" href="' + r("") + '">\
@@ -483,4 +486,26 @@
         }, 100);
       });
     }
+
+    // ===== LOAD ANNOUNCEMENT BANNER =====
+    (function() {
+      var apiUrl = (window.CirkleConfig && window.CirkleConfig.API_URL) || 'https://cirkle-products-api.marcusray.workers.dev';
+      fetch(apiUrl + '/announcement')
+        .then(function(res) { return res.json(); })
+        .then(function(announcement) {
+          if (announcement && announcement.text) {
+            var banner = document.getElementById('announcementBanner');
+            var text = document.getElementById('announcementText');
+            if (banner && text) {
+              text.textContent = announcement.text;
+              banner.style.display = 'block';
+            }
+          }
+        })
+        .catch(function() {
+          // Silently fail if announcement can't be loaded
+        });
+    })();
   })();
+
+```

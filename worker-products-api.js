@@ -519,6 +519,59 @@ export default {
         return json({ success: true, message: 'Blog deleted', blog: deletedBlog }, corsHeaders);
       }
 
+      // ===== ANNOUNCEMENT BANNER API =====
+      if (method === 'GET' && path === '/announcement') {
+        const data = await env.PRODUCTS_KV.get('announcement_banner');
+        const announcement = data ? JSON.parse(data) : null;
+        return json(announcement, corsHeaders);
+      }
+
+      if (method === 'POST' && path === '/announcement') {
+        const body = await request.json();
+        const text = body.text ? String(body.text).trim() : '';
+        
+        if (!text) {
+          return json({ error: 'Announcement text is required' }, corsHeaders, 400);
+        }
+
+        const announcement = {
+          id: `announcement_${Date.now()}`,
+          text,
+          createdAt: new Date().toISOString(),
+          published: true
+        };
+
+        await env.PRODUCTS_KV.put('announcement_banner', JSON.stringify(announcement));
+        return json({ success: true, announcement }, corsHeaders);
+      }
+
+      if (method === 'PUT' && path === '/announcement') {
+        const body = await request.json();
+        const text = body.text ? String(body.text).trim() : '';
+        
+        if (!text) {
+          return json({ error: 'Announcement text is required' }, corsHeaders, 400);
+        }
+
+        const data = await env.PRODUCTS_KV.get('announcement_banner');
+        const announcement = data ? JSON.parse(data) : null;
+
+        if (!announcement) {
+          return json({ error: 'No announcement found to update' }, corsHeaders, 404);
+        }
+
+        announcement.text = text;
+        announcement.updatedAt = new Date().toISOString();
+
+        await env.PRODUCTS_KV.put('announcement_banner', JSON.stringify(announcement));
+        return json({ success: true, announcement }, corsHeaders);
+      }
+
+      if (method === 'DELETE' && path === '/announcement') {
+        await env.PRODUCTS_KV.delete('announcement_banner');
+        return json({ success: true, message: 'Announcement deleted' }, corsHeaders);
+      }
+
       // ===== ADMIN UTILITIES - CLEAR TEST DATA =====
       if (method === 'POST' && path === '/admin/clear-customers') {
         await env.PRODUCTS_KV.put('customers_list', JSON.stringify([]));
