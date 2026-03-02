@@ -23,9 +23,9 @@
       </div>
     </section>
 
-    <section class="content-section">
-      <div class="container">
-        <div id="blogContainer"></div>
+    <section class="content-section" style="position:relative;z-index:1">
+      <div class="container" style="width:100%;max-width:900px;margin:0 auto;padding:0 24px">
+        <div id="blogContainer" style="width:100%;display:block;position:relative;z-index:1"></div>
       </div>
     </section>
   </main>
@@ -81,18 +81,20 @@
               '</p>';
             }).join("");
 
-            return '<article class="content-card reveal" style="margin-bottom:28px;padding:36px 40px">' +
-              '<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">' +
+            return '<article style="background:linear-gradient(180deg,rgba(10,22,45,.92),rgba(7,14,29,.95));border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:36px 40px;margin-bottom:28px;display:block;visibility:visible;opacity:1">' +
+              '<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap">' +
                 '<span style="background:#00b4ff20;color:#00b4ff;font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:50px;text-transform:uppercase;letter-spacing:.04em">' + escHtml(cat) + '</span>' +
                 '<span style="color:#3a5070;font-size:.82rem">' + escHtml(date) + '</span>' +
               '</div>' +
-              '<h2 style="margin:0 0 16px;font-size:1.35rem;font-weight:700;color:#fff">' + escHtml(b.title || 'Untitled') + '</h2>' +
-              '<div>' + phtml + '</div>' +
+              '<h2 style="margin:0 0 16px;font-size:1.35rem;font-weight:700;color:#fff;cursor:pointer" onmouseover="this.style.color=\'#00d4ff\'" onmouseout="this.style.color=\'#fff\'">' + escHtml(b.title || 'Untitled') + '</h2>' +
+              '<div style="color:#8fa8c4">' + phtml + '</div>' +
             '</article>';
           }).join("");
           
-          container.innerHTML = html;
-          console.log('✓ HTML rendered successfully');
+          var finalHtml = '<div style="margin-bottom:20px;padding:16px;background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.3);border-radius:10px;color:#00d4ff;font-weight:600;font-size:.9rem">✓ Showing ' + blogs.length + ' blog post(s) <span style="font-size:.8rem;color:#7ea0c3">(click titles to read)</span></div>' + html;
+          container.innerHTML = finalHtml;
+          console.log('✓ HTML inserted into DOM');
+          console.log('✓ Container children:', container.children.length);
         } catch (renderErr) {
           console.error('✗ Rendering error:', renderErr);
           throw renderErr;
