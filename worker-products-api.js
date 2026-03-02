@@ -776,7 +776,7 @@ export default {
           quantity: 1
         }));
 
-        // Calculate and apply discount if coupon exists
+        // Calculate discount if coupon exists
         if (coupon && coupon.code) {
           const subtotalCents = lineItems.reduce((sum, item) => sum + item.price_data.unit_amount * item.quantity, 0);
           const subtotalEur = subtotalCents / 100;
@@ -788,20 +788,12 @@ export default {
             discountCents = Math.round(Math.min(coupon.value, subtotalEur) * 100);
           }
 
-          // Add discount as a negative line item only if discount > 0
-          if (discountCents > 0) {
-            lineItems.push({
-              price_data: {
-                currency: 'eur',
-                product_data: {
-                  name: `Discount (${coupon.code})`
-                },
-                unit_amount: -discountCents
-              },
-              quantity: 1
-            });
+          // Apply discount by reducing the first item's price
+          if (discountCents > 0 && lineItems.length > 0) {
+            lineItems[0].price_data.unit_amount = Math.max(0, lineItems[0].price_data.unit_amount - discountCents);
           }
         }
+
 
         const stripeResponse = await stripeAPI(env, 'POST', '/v1/checkout/sessions', {
           payment_method_types: ['card'],
