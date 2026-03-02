@@ -742,21 +742,27 @@ export default {
       }
 
       if (method === 'POST' && path === '/checkout') {
-        const body = await request.json();
-        const cartItems = Array.isArray(body.cartItems) ? body.cartItems : [];
-        const email = body.email ? String(body.email).trim().toLowerCase() : '';
-        const firstName = body.firstName ? String(body.firstName).trim() : 'Customer';
-        const coupon = body.coupon || null;
+        try {
+          const body = await request.json();
+          const cartItems = Array.isArray(body.cartItems) ? body.cartItems : [];
+          const email = body.email ? String(body.email).trim().toLowerCase() : '';
+          const firstName = body.firstName ? String(body.firstName).trim() : 'Customer';
+          const coupon = body.coupon || null;
 
-        if (!cartItems.length) {
-          return json({ error: 'Cart is empty' }, corsHeaders, 400);
-        }
-        if (!email) {
-          return json({ error: 'Email is required' }, corsHeaders, 400);
-        }
+          if (!cartItems.length) {
+            return json({ error: 'Cart is empty' }, corsHeaders, 400);
+          }
+          if (!email) {
+            return json({ error: 'Email is required' }, corsHeaders, 400);
+          }
 
-        const products = await getProducts(env);
-        const selectedProducts = resolveProductsFromCart(cartItems, products);
+          const products = await getProducts(env);
+          let selectedProducts;
+          try {
+            selectedProducts = resolveProductsFromCart(cartItems, products);
+          } catch (err) {
+            return json({ error: err.message || 'Product not found' }, corsHeaders, 400);
+          }
 
         const lineItems = selectedProducts.map(product => ({
           price_data: {
@@ -820,6 +826,10 @@ export default {
         // This prevents showing purchases for unpaid/abandoned checkouts
 
         return json({ sessionId: stripeResponse.id, url: stripeResponse.url }, corsHeaders);
+        } catch (err) {
+          console.error('[POST /checkout] Error:', err.message);
+          return json({ error: err.message || 'Checkout failed' }, corsHeaders, 400);
+        }
       }
 
       if (method === 'POST' && path === '/checkout/fulfill') {
