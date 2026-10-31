@@ -217,6 +217,13 @@
     }
 
     el.querySelectorAll(".js-add-cart").forEach(function (btn) {
+      if (window.CIRKLE_PURCHASES_PAUSED) {
+        btn.textContent = "Purchases paused";
+        btn.disabled = true;
+        btn.style.opacity = ".6";
+        btn.style.cursor = "not-allowed";
+        return;
+      }
       // Check if product is already in cart and update button text
       var productId = decodeURIComponent(btn.getAttribute("data-product-id") || "");
       var cart = [];
@@ -482,6 +489,7 @@
     modal.querySelector('#modalAddToCart').addEventListener('click', function(e) {
       e.preventDefault();
       e.stopPropagation();
+      if (window.CIRKLE_PURCHASES_PAUSED) return;
       
       var productId = decodeURIComponent(this.getAttribute('data-product-id'));
       var cache = getCache();
