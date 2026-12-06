@@ -5,6 +5,10 @@
 (function () {
   "use strict";
 
+  /* Temporary purchase pause. Set to false to re-enable checkout. */
+  window.CIRKLE_PURCHASES_PAUSED = true;
+  var PAUSE_MESSAGE = "Purchases are temporarily paused while we update our payment system. We're sorry for the inconvenience and will be back shortly. Thank you for your patience.";
+
   /* --- Helpers --- */
   var depth = location.pathname.replace(/^\//, "").split("/").filter(Boolean).length;
   var prefix = depth <= 1 ? "" : "../".repeat(depth - 1);
@@ -493,7 +497,14 @@
     }
 
     // ===== LOAD ANNOUNCEMENT BANNER =====
-    (function() {
+    if (window.CIRKLE_PURCHASES_PAUSED) {
+      var pauseBanner = document.getElementById("announcementBanner");
+      var pauseText = document.getElementById("announcementText");
+      if (pauseBanner && pauseText) {
+        pauseText.textContent = PAUSE_MESSAGE;
+        pauseBanner.style.display = "block";
+      }
+    } else (function() {
       var apiUrl = (window.CirkleConfig && window.CirkleConfig.API_URL) || 'https://cirkle-products-api.marcusray.workers.dev';
       fetch(apiUrl + '/announcement')
         .then(function(res) { return res.json(); })

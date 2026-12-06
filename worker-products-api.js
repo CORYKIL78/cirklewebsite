@@ -742,6 +742,9 @@ export default {
       }
 
       if (method === 'POST' && path === '/checkout') {
+        if (env.PURCHASES_PAUSED === 'true') {
+          return json({ error: 'Purchases are temporarily paused. Please try again later.' }, corsHeaders, 503);
+        }
         try {
           const body = await request.json();
           const cartItems = Array.isArray(body.cartItems) ? body.cartItems : [];

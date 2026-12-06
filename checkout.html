@@ -383,6 +383,11 @@
     async function processPayment() {
       clearError(5);
       const payBtn = document.getElementById('payBtn');
+      if (window.CIRKLE_PURCHASES_PAUSED) {
+        payBtn.disabled = true;
+        payBtn.textContent = 'Purchases paused';
+        return;
+      }
       payBtn.disabled = true;
       document.getElementById('loadingText').textContent = 'Redirecting to Stripe...';
       document.getElementById('loadingState').style.display = 'block';
